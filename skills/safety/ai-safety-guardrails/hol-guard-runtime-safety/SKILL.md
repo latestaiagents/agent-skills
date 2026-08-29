@@ -107,12 +107,12 @@ When Guard blocks or queues work:
 
 ```bash
 hol-guard approvals
-hol-guard approvals open
+hol-guard approvals open <request-id>
 hol-guard receipts
 hol-guard diff <detected-harness>
 ```
 
-Only approve a request after the user explicitly confirms its scope and risk. Deny ambiguous or unexpected requests. Never bypass Guard by editing Guard-owned hooks or rerunning the same operation unprotected.
+Use the pending request ID returned by `hol-guard approvals`; never invent or reuse a different request ID. Only approve a request after the user explicitly confirms its scope and risk. Deny ambiguous or unexpected requests. Never bypass Guard by editing Guard-owned hooks or rerunning the same operation unprotected.
 
 ## Recovery Procedures
 
