@@ -1,7 +1,7 @@
 {
   "name": "hr-people-ops",
   "version": "2.0.0",
-  "description": "Complete HR and People Operations toolkit: job descriptions, recruiting, performance reviews, onboarding, policy management, and employee engagement for modern workplaces.",
+  "description": "HR/People Ops plugin: job descriptions, interview question banks, performance reviews, compensation analysis, onboarding checklists, policy documents. 6 skills + 2 commands. No MCP servers.",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
