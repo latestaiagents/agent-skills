@@ -556,6 +556,34 @@
         "mcp"
       ],
       "category": "Quality Assurance"
+    },
+    {
+      "name": "design-taste",
+      "source": "./skills/design-taste",
+      "description": "Avoid generic, template-looking UI. Audit pages for template defaults, set a visual direction from the product's subject, build typography and color systems, write specific copy, and keep a WCAG 2.2 AA baseline. Complements Anthropic's frontend-design skill. 5 skills.",
+      "version": "2.0.0",
+      "author": {
+        "name": "latestaiagents"
+      },
+      "homepage": "https://github.com/latestaiagents/agent-skills",
+      "repository": "https://github.com/latestaiagents/agent-skills",
+      "license": "MIT",
+      "keywords": [
+        "design",
+        "ui",
+        "frontend",
+        "typography",
+        "color",
+        "design-tokens",
+        "ux-writing",
+        "accessibility",
+        "wcag",
+        "design-review"
+      ],
+      "category": "Design",
+      "skills": [
+        "./"
+      ]
     }
   ]
 }
