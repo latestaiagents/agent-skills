@@ -36,6 +36,8 @@ npx skills add https://github.com/latestaiagents/agent-skills/tree/main/skills/d
 npx skills add latestaiagents/agent-skills --all
 ```
 
+Use a current Skills CLI (`npx skills@latest ...` if `npx` has an old version cached): in testing, version 1.7.6 listed all 109 skills, while 1.5.18 missed the skills in nested category folders such as `skills/developer/git-mastery/`.
+
 Add `-a <agent>` to target one agent (for example `-a claude-code`) and `-g` to install globally. See the [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for all options.
 
 ### Option 2: Claude Code plugins
