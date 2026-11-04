@@ -34,6 +34,7 @@
     "./skills/safety/ai-safety-guardrails",
     "./skills/security/common-security",
     "./skills/security/owasp-guardian",
-    "./skills/skills-authoring"
+    "./skills/skills-authoring",
+    "./skills/video-motion"
   ]
 }

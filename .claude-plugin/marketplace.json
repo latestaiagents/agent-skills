@@ -672,6 +672,35 @@
       "skills": [
         "./"
       ]
+    },
+    {
+      "name": "video-motion",
+      "source": "./skills/video-motion",
+      "description": "Plan, design, finish, and caption videos with agents: a production pipeline with a Remotion / HyperFrames / FFmpeg-only decision guide, motion design principles, tested FFmpeg post-production recipes, captions and transcription, and product demo videos. Works alongside the official Remotion and HyperFrames skills. 5 skills.",
+      "version": "2.0.0",
+      "author": {
+        "name": "latestaiagents"
+      },
+      "homepage": "https://github.com/latestaiagents/agent-skills",
+      "repository": "https://github.com/latestaiagents/agent-skills",
+      "license": "MIT",
+      "keywords": [
+        "video",
+        "motion-design",
+        "ffmpeg",
+        "captions",
+        "subtitles",
+        "whisper",
+        "remotion",
+        "hyperframes",
+        "screen-recording",
+        "product-demo",
+        "loudness"
+      ],
+      "category": "Media & Video",
+      "skills": [
+        "./"
+      ]
     }
   ],
   "renames": {
