@@ -10,7 +10,13 @@ description: |
 
 # Hybrid Retrieval for RAG
 
-**Combine vector similarity with keyword matching for superior retrieval accuracy.**
+**Combine vector similarity with keyword matching so exact terms and paraphrases both get found.**
+
+## When to Use
+
+- Vector search misses exact keyword matches (IDs, error codes, product names)
+- Domain terminology needs exact matching
+- Users mix natural-language questions with specific terms
 
 ## Why Hybrid Retrieval
 
@@ -24,7 +30,35 @@ Keyword search alone misses:
 - Context and meaning
 - Paraphrased content
 
+A typical failure of vector-only search:
+
+```
+Query: "Error code E-4521 troubleshooting"
+
+Vector search returns:
+- "Common error handling patterns"          (semantically similar)
+- "Debugging techniques for applications"   (related topic)
+
+Missing:
+- "E-4521: Database connection timeout"     (needs an exact match)
+```
+
 **Hybrid search combines both, so each covers the other's misses (exact terms vs. paraphrases). Measure recall on your own queries to confirm the gain.**
+
+## Architecture
+
+```
+            User Query
+           /          \
+   Dense search     Sparse search
+   (embeddings)     (BM25 / sparse vectors)
+           \          /
+        Fusion (RRF or weighted)
+                |
+        Reranker (optional)
+                |
+          Final results
+```
 
 ## Core Patterns
 
@@ -42,7 +76,8 @@ def reciprocal_rank_fusion(
 
     Args:
         results_lists: List of ranked results from different retrievers
-        k: Ranking constant (default 60, higher = more weight to lower ranks)
+        k: Ranking constant. 60 is the value used in the original RRF paper
+           (Cormack et al., 2009); a higher k flattens the gap between ranks.
 
     Returns:
         Fused and re-ranked results
@@ -64,14 +99,24 @@ def reciprocal_rank_fusion(
         reverse=True
     )
     return [item["doc"] for item in sorted_results]
+
+# Usage with LangChain retrievers (documents need a stable id in metadata)
+dense = vector_retriever.invoke(query)
+sparse = bm25_retriever.invoke(query)
+fused = reciprocal_rank_fusion([
+    [{"id": d.metadata["id"], "doc": d} for d in dense],
+    [{"id": d.metadata["id"], "doc": d} for d in sparse],
+])
 ```
+
+RRF uses only ranks, so it needs no score normalization between BM25 and cosine similarity. That is why it is a common default.
 
 ### Pattern 2: LangChain Ensemble Retriever
 
 ```python
 from langchain_classic.retrievers import EnsembleRetriever  # pip install langchain-classic (LangChain 1.x)
 from langchain_community.retrievers import BM25Retriever
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma  # pip install langchain-chroma
 
 # Create vector retriever
 vectorstore = Chroma.from_documents(documents, embeddings)
@@ -121,8 +166,7 @@ retriever = QueryFusionRetriever(
 ### Pattern 4: Direct Implementation with Qdrant
 
 ```python
-from qdrant_client import QdrantClient
-from qdrant_client.models import SparseVector, NamedSparseVector, NamedVector
+from qdrant_client import QdrantClient, models
 
 client = QdrantClient(url="http://localhost:6333")
 
@@ -138,7 +182,7 @@ results = client.query_points(
         ),
         # Sparse vector search (BM25-style)
         models.Prefetch(
-            query=SparseVector(
+            query=models.SparseVector(
                 indices=[1, 42, 123],  # Token IDs
                 values=[0.5, 0.8, 0.3]  # Token weights
             ),
@@ -146,10 +190,32 @@ results = client.query_points(
             limit=20
         ),
     ],
-    query=models.FusionQuery(fusion=models.Fusion.RRF),
+    query=models.RrfQuery(rrf=models.Rrf()),
     limit=10
 )
 ```
+
+### Pattern 5: Weaviate (Native Hybrid)
+
+Weaviate's Python client v4 (the v3 `weaviate.Client` is deprecated):
+
+```python
+import weaviate
+
+with weaviate.connect_to_local() as client:
+    docs = client.collections.use("Document")
+    response = docs.query.hybrid(
+        query="Error code E-4521",
+        alpha=0.5,   # 1 = pure vector, 0 = pure keyword
+        limit=10,
+    )
+    for obj in response.objects:
+        print(obj.properties["content"])
+```
+
+### Other Vector Stores
+
+Many stores support hybrid search natively; prefer that over running two systems. APIs differ: for example, Pinecone's documentation describes weighting dense and sparse query vectors client-side (an `alpha` you apply before sending the query) or querying separate dense and sparse indexes and merging the results yourself. Check your store's current hybrid search guide.
 
 ## Reranking for Better Precision
 
@@ -181,23 +247,48 @@ def rerank_results(query: str, documents: list[str], top_k: int = 5):
 ### Cohere Rerank API
 
 ```python
+import os
 import cohere
 
-co = cohere.Client("your-api-key")
+co = cohere.ClientV2()  # reads CO_API_KEY from the environment
+RERANK_MODEL = os.environ["RERANK_MODEL"]  # pick a current model from Cohere's docs
 
 def cohere_rerank(query: str, documents: list[str], top_k: int = 5):
     """Rerank using Cohere's rerank endpoint."""
     response = co.rerank(
-        model="rerank-english-v3.0",
+        model=RERANK_MODEL,
         query=query,
         documents=documents,
         top_n=top_k,
-        return_documents=True
     )
-    return [result.document.text for result in response.results]
+    # Each result has the original list position and a relevance_score
+    return [documents[r.index] for r in response.results]
 ```
 
+Retrieve more candidates than you need (for example 20) and let the reranker pick the final few.
+
+## Evaluating Hybrid vs Single-Path Retrieval
+
+Run the same labeled queries through vector-only, keyword-only, and hybrid retrievers and compare:
+
+```python
+def evaluate_retrieval(queries: list[str], ground_truth: dict, retriever, k: int = 5) -> dict:
+    """ground_truth: {query: [relevant doc ids]}"""
+    mrr = recall = 0.0
+    for query in queries:
+        ids = [doc.metadata["id"] for doc in retriever.invoke(query)[:k]]
+        relevant = set(ground_truth[query])
+        mrr += next((1 / (i + 1) for i, d in enumerate(ids) if d in relevant), 0)
+        recall += len(set(ids) & relevant) / len(relevant)
+    n = len(queries)
+    return {"mrr": mrr / n, f"recall@{k}": recall / n}
+```
+
+See `rag-evaluation` for precision@k, NDCG, and generation metrics.
+
 ## Weight Tuning Guidelines
+
+Starting points to tune against your evaluation set, not measured optima:
 
 | Data Type | Vector Weight | Keyword Weight |
 |-----------|---------------|----------------|
@@ -211,9 +302,11 @@ def cohere_rerank(query: str, documents: list[str], top_k: int = 5):
 
 1. **Always benchmark** - Test vector-only, keyword-only, and hybrid on your data
 2. **Tune weights empirically** - Start at 0.5/0.5, adjust based on evaluation
-3. **Use reranking** - Hybrid retrieval + reranking = best results
+3. **Try reranking** - A cross-encoder or rerank API over the fused candidates often improves precision; confirm on your data
 4. **Consider query type** - Route exact-match queries to keyword, semantic to vector
-5. **Monitor latency** - Hybrid adds overhead; cache where possible
+5. **Use native hybrid** - When your vector store supports it, avoid running a separate keyword engine
+6. **Monitor both paths** - Log which retriever contributed each final result; a path that never contributes is wasted latency
+7. **Monitor latency** - Hybrid adds overhead; cache where possible
 
 ## Quick Decision Tree
 
@@ -224,3 +317,14 @@ Is the query an exact match (ID, code, name)?
          ├─ Yes → Vector-heavy (0.7 vector / 0.3 keyword)
          └─ Mixed → Balanced (0.5 / 0.5) + reranking
 ```
+
+## References
+
+- Reciprocal Rank Fusion (Cormack, Clarke, Büttcher, 2009): https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf
+- LangChain `EnsembleRetriever` and BM25 (`langchain-classic`, `langchain-community`): https://docs.langchain.com/oss/python/migrate/langchain-v1
+- LlamaIndex `QueryFusionRetriever`: https://developers.llamaindex.ai/python/examples/retrievers/reciprocal_rerank_fusion/
+- Qdrant hybrid queries: https://qdrant.tech/documentation/concepts/hybrid-queries/
+- Weaviate hybrid search: https://docs.weaviate.io/weaviate/search/hybrid
+- Pinecone hybrid search: https://docs.pinecone.io/guides/search/hybrid-search
+- Cohere Rerank: https://docs.cohere.com/reference/rerank
+- Sentence Transformers cross-encoders: https://sbert.net/docs/cross_encoder/usage/usage.html

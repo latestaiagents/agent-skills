@@ -26,6 +26,8 @@ description: |
   - [ ] Real-time (streaming)
   - [ ] Scheduled (hourly/daily)
   - [ ] On-demand (manual trigger)
+  - Change detection for modified documents (content hash per chunk)
+  - Deletion handling: removed source documents are removed from the index
   - Stale document detection
   - Incremental updates (not full rebuild)
 
@@ -34,6 +36,16 @@ description: |
   - Empty/corrupt document handling
   - PII detection and handling
   - Source verification
+
+- [ ] **Metadata on every chunk**
+  - Source (URL, file path, version) for citations
+  - Timestamps (created, updated, indexed)
+  - Document type
+  - Access-control tags (tenant, group, or document ACL) when users may not see every document
+
+- [ ] **Embedding pipeline robust**
+  - Rate limiting and retries for API-based embeddings
+  - Failed embeddings retried or quarantined, not silently skipped
 
 ### Retrieval
 
@@ -51,8 +63,16 @@ description: |
 
 - [ ] **Vector store**
   - Production-grade store selected (Pinecone, Weaviate, Qdrant, etc.)
+  - Index type and parameters chosen deliberately (for HNSW: `m`, `ef_construction`, query-time `ef`) and checked against recall and latency on your data
+  - Distance metric matches what the embedding model was trained for (see its model card)
+  - Estimated vector count and growth rate
   - Scaling strategy (sharding, replicas)
+  - Failover tested; connection pooling enabled
   - Backup and recovery tested
+
+- [ ] **Access control enforced at retrieval**
+  - Permission filters applied in the vector query, not after generation
+  - Answers never quote documents the user cannot open
 
 ### Generation
 
@@ -63,10 +83,18 @@ description: |
   - Fallback model configured
 
 - [ ] **Prompt engineering**
-  - System prompt tested
-  - Few-shot examples included
+  - System prompt tested across scenarios
+  - Few-shot examples where they help
   - Output format specified
-  - Guardrails in place
+  - Guardrails in place (grounding checks, PII redaction where needed)
+
+- [ ] **Fallback responses defined**
+  - "I don't know" when retrieval finds nothing relevant
+  - User-facing error messages that don't leak internals
+
+- [ ] **Evaluation baseline**
+  - Labeled query set, including edge cases and no-answer questions (see `rag-evaluation`)
+  - Baseline retrieval and answer metrics recorded before launch
 
 ## Architecture Patterns
 
@@ -93,6 +121,40 @@ description: |
 │  (Query Cache)  │ │  (Retrieval)    │ │  (Rate Limit)   │
 └─────────────────┘ └─────────────────┘ └─────────────────┘
 ```
+
+### API Layer With Timeouts
+
+```python
+import asyncio
+import time
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class QueryRequest(BaseModel):
+    query: str
+    top_k: int = 5
+    filters: dict | None = None
+
+@app.post("/query")
+async def query_rag(request: QueryRequest):
+    start = time.perf_counter()
+    try:
+        result = await asyncio.wait_for(rag.query(request.query, request.top_k, request.filters), timeout=30.0)
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Query timed out")
+    except Exception:
+        logger.exception("rag_error")
+        raise HTTPException(status_code=500, detail="Internal error")  # don't leak details
+    return {
+        "answer": result["answer"],
+        "sources": [d.metadata["source"] for d in result["documents"]],
+        "latency_ms": (time.perf_counter() - start) * 1000,
+    }
+```
+
+Add per-user rate limiting at the gateway or with middleware (for example `slowapi` for FastAPI).
 
 ### LLM-Agnostic Design
 
@@ -131,39 +193,41 @@ class RAGService:
 
 ### Query Cache
 
+The cache key must include everything that changes the answer: the query, filters, and the caller's permission scope. Otherwise one user's cached answer can leak documents to another.
+
 ```python
 import hashlib
-import redis
 import json
+import redis
 
 class RAGCache:
     def __init__(self, redis_client: redis.Redis, ttl: int = 3600):
         self.redis = redis_client
         self.ttl = ttl
 
-    def _cache_key(self, query: str) -> str:
-        """Generate cache key from query."""
-        return f"rag:query:{hashlib.md5(query.encode()).hexdigest()}"
+    def _cache_key(self, query: str, filters: dict | None, acl_scope: str) -> str:
+        raw = json.dumps({"q": query, "f": filters or {}, "acl": acl_scope}, sort_keys=True)
+        return f"rag:query:{hashlib.sha256(raw.encode()).hexdigest()}"
 
-    async def get_or_compute(
-        self,
-        query: str,
-        compute_fn: callable
-    ) -> dict:
-        """Get from cache or compute and store."""
-        key = self._cache_key(query)
-
-        # Try cache
+    async def get_or_compute(self, query: str, filters: dict | None, acl_scope: str, compute_fn) -> dict:
+        key = self._cache_key(query, filters, acl_scope)
         cached = self.redis.get(key)
         if cached:
             return json.loads(cached)
 
-        # Compute
-        result = await compute_fn(query)
-
-        # Cache
+        result = await compute_fn(query, filters)
         self.redis.setex(key, self.ttl, json.dumps(result))
+        # Remember which cache entries used which sources, for invalidation
+        for source in result.get("sources", []):
+            self.redis.sadd(f"rag:by_source:{source}", key)
         return result
+
+    def invalidate_source(self, source: str):
+        """Call when a source document changes or is deleted."""
+        keys = self.redis.smembers(f"rag:by_source:{source}")
+        if keys:
+            self.redis.delete(*keys)
+        self.redis.delete(f"rag:by_source:{source}")
 ```
 
 ### Embedding Cache
@@ -336,13 +400,42 @@ rag_index_size = Gauge(
 
 ### Dashboard Essentials
 
-| Metric | Alert Threshold |
-|--------|-----------------|
+Example starting thresholds; set real ones from your baseline and SLOs:
+
+| Metric | Example Alert Threshold |
+|--------|-------------------------|
 | P95 latency | >5 seconds |
 | Error rate | >5% |
 | Cache hit rate | <50% |
 | Empty results rate | >20% |
 | LLM fallback rate | >10% |
+
+### Alerting Rules
+
+Prometheus rules for the metrics above. `histogram_quantile` needs the per-bucket rate, not the raw histogram name:
+
+```yaml
+groups:
+  - name: rag_alerts
+    rules:
+      - alert: RAGHighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(rag_latency_seconds_bucket{stage="total"}[5m]))) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAG p95 latency above 5s"
+
+      - alert: RAGHighErrorRate
+        expr: sum(rate(rag_queries_total{status="error"}[5m])) / sum(rate(rag_queries_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RAG error rate above 5%"
+```
+
+Track quality as well as uptime: the empty-results rate, the share of "I don't know" answers, and user feedback (thumbs up/down) often move before error rates do.
 
 ## Security Checklist
 
@@ -353,7 +446,9 @@ rag_index_size = Gauge(
 
 - [ ] **Data protection**
   - PII filtering in responses
-  - Access control on documents
+  - Document-level access control enforced in retrieval and in the cache key
+  - Retrieved documents treated as untrusted input (indirect prompt injection)
+  - Data retention policy for logged queries
   - Audit logging
 
 - [ ] **API security**
@@ -389,19 +484,25 @@ class CostAwareRAG:
         return result
 
     def _estimate_cost(self, question: str) -> float:
-        # Estimate based on typical token usage
-        input_tokens = len(question.split()) * 1.3
-        output_tokens = 500  # Assume average
-        return (input_tokens * 0.00001) + (output_tokens * 0.00003)
+        # HYPOTHETICAL arithmetic: the token heuristics and prices below are
+        # placeholders. Use your provider's token counter and current pricing page.
+        input_tokens = len(question.split()) * 1.3 + CONTEXT_TOKENS
+        output_tokens = 500
+        return input_tokens * PRICE_PER_INPUT_TOKEN + output_tokens * PRICE_PER_OUTPUT_TOKEN
 ```
+
+Set spend alerts with your LLM provider as well; in-process budgets reset when the process restarts.
 
 ## Deployment Checklist
 
 ### Pre-Deploy
-- [ ] Load testing completed
-- [ ] Evaluation metrics meet thresholds
+- [ ] Load testing completed (target QPS reached)
+- [ ] Failover tested
+- [ ] Evaluation metrics meet the targets you set from your baseline
 - [ ] Rollback plan documented
+- [ ] Runbook written (reindex, cache flush, provider outage)
 - [ ] On-call rotation set up
+- [ ] Feedback collection in place
 
 ### Deploy
 - [ ] Canary deployment (10% traffic)
@@ -414,3 +515,17 @@ class CostAwareRAG:
 - [ ] Check cache hit rates
 - [ ] Monitor user feedback
 - [ ] Schedule first review (1 week)
+
+## Best Practices
+
+1. **Version everything** - Embedding model, chunking settings, prompts, and index builds, so any answer can be traced and reproduced
+2. **Plan for reindexing** - Changing the embedding model or chunking means rebuilding; build the index alongside the old one and switch over
+3. **Monitor quality, not just uptime** - Empty results, "I don't know" rate, and user feedback
+4. **Cache carefully** - Caching cuts cost and latency, but keys must include filters and permissions, and entries must be invalidated when sources change
+5. **Set cost alerts** - Agentic and long-context queries can spike spend
+
+## References
+
+- Prometheus histograms and `histogram_quantile`: https://prometheus.io/docs/practices/histograms/
+- OWASP Top 10 for LLM Applications (prompt injection, sensitive information disclosure): https://genai.owasp.org/llm-top-10/
+- FastAPI: https://fastapi.tiangolo.com/

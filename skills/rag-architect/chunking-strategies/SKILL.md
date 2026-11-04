@@ -10,7 +10,14 @@ description: |
 
 # Chunking Strategies for RAG
 
-**Optimal chunking is the difference between good and great RAG performance.**
+**Chunk boundaries decide what the retriever can find. Pick a splitter that respects the document's structure, then check it against real queries.**
+
+## When to Use
+
+- Designing a new RAG pipeline
+- Retrieval quality is poor because answers are split across chunk boundaries
+- Documents mix content types (code, tables, prose, HTML)
+- Balancing context-window limits against retrieval precision
 
 ## Why Chunking Matters
 
@@ -22,17 +29,19 @@ Poor chunking causes:
 
 ## Chunking Methods Comparison
 
-| Method | Best For | Chunk Quality | Implementation |
-|--------|----------|---------------|----------------|
-| Fixed-size | Simple docs, uniform content | Medium | Easy |
-| Recursive | Structured docs, markdown | High | Medium |
-| Semantic | Complex docs, varied content | Highest | Complex |
-| Parent-child | Hierarchical docs | High | Medium |
-| Late chunking | Preserving context | Highest | Complex |
+| Method | Best For | Trade-off | Implementation |
+|--------|----------|-----------|----------------|
+| Fixed-size / recursive | Uniform content, prototyping, general text | Ignores meaning; recursive at least prefers paragraph and sentence breaks | Easy |
+| Document-aware (Markdown, HTML, code) | Structured docs | Needs a splitter per format | Easy |
+| Semantic | Prose where topics shift without headings | Slower; needs embedding calls at ingest | Medium |
+| Parent-child | Hierarchical docs, answers that need surrounding context | Two stores to keep in sync | Medium |
+| Late chunking | Chunks that depend on document-wide context | Needs a long-context embedding model that exposes token embeddings | Complex |
+
+Which method retrieves best depends on your documents and queries; compare candidates with the evaluation at the end of this skill.
 
 ## Pattern 1: Fixed-Size with Overlap
 
-The baseline approach - simple but effective:
+The baseline approach. `RecursiveCharacterTextSplitter` tries larger separators first (paragraphs, then lines, then sentences) and falls back to smaller ones, so it keeps paragraphs intact when it can. Start here and change only when evaluation shows a problem.
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -46,8 +55,11 @@ def create_fixed_chunks(
     Split text into fixed-size chunks with overlap.
 
     Guidelines:
-    - chunk_size: 256-1024 tokens (512 is solid default)
-    - overlap: 10-20% of chunk_size
+    - chunk_size: 256-1024 tokens is a common starting range
+    - overlap: 10-20% of chunk_size so sentences at a boundary appear in both chunks
+    - length_function=len measures characters, not tokens. To size in tokens, use
+      RecursiveCharacterTextSplitter.from_tiktoken_encoder(...) or pass a tokenizer's
+      length function.
     """
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
@@ -57,6 +69,8 @@ def create_fixed_chunks(
     )
     return splitter.split_text(text)
 ```
+
+**Avoid when:** documents have strong structure (headings, code, tables); use a document-aware splitter (Pattern 5) instead.
 
 ## Pattern 2: Semantic Chunking
 
@@ -81,6 +95,8 @@ def create_semantic_chunks(text: str) -> list[str]:
 
     return splitter.split_text(text)
 ```
+
+**Trade-off:** every sentence is embedded at ingest time, so indexing is slower and costs more than recursive splitting.
 
 ### Custom Semantic Chunking
 
@@ -164,7 +180,28 @@ def create_hierarchical_index(documents):
     return retriever
 ```
 
-## Pattern 4: Late Chunking (2026 Technique)
+### LangChain Equivalent: ParentDocumentRetriever
+
+In LangChain 1.x the retriever lives in `langchain-classic`:
+
+```python
+from langchain_classic.retrievers import ParentDocumentRetriever  # pip install langchain-classic
+from langchain_core.stores import InMemoryStore
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+retriever = ParentDocumentRetriever(
+    vectorstore=vectorstore,                 # indexes the small child chunks
+    docstore=InMemoryStore(),                # holds the parents; use a persistent store in production
+    child_splitter=RecursiveCharacterTextSplitter(chunk_size=400),
+    parent_splitter=RecursiveCharacterTextSplitter(chunk_size=2000),
+)
+retriever.add_documents(docs)
+parents = retriever.invoke("query")          # matches children, returns their parents
+```
+
+Small chunks give precise matches; returning the parent gives the model enough context to answer.
+
+## Pattern 4: Late Chunking
 
 Embed full document first, then chunk - preserves global context:
 
@@ -175,10 +212,12 @@ def late_chunking(
     chunk_size: int = 512
 ) -> list[dict]:
     """
-    Late chunking: embed document, then split embeddings.
-    Preserves document-level context in chunk embeddings.
+    PSEUDOCODE: `model.tokenize`, `model.encode_tokens`, and `model.decode` stand in
+    for your embedding model's API. You need a long-context model that returns
+    token-level embeddings; see the late chunking paper for a reference implementation.
 
-    Reference: Jina AI Late Chunking (2024)
+    Late chunking: embed the whole document, then pool token embeddings per chunk,
+    so each chunk vector reflects document-level context.
     """
     # 1. Get token-level embeddings for full document
     tokens = model.tokenize(document)
@@ -240,12 +279,50 @@ def chunk_code(code: str, language: str = "python") -> list[str]:
     )
 
     return splitter.split_text(code)
+
+
+def chunk_html(html: str) -> list:
+    """Split HTML by header tags; header text is added to each chunk's metadata."""
+    from langchain_text_splitters import HTMLHeaderTextSplitter
+
+    splitter = HTMLHeaderTextSplitter(
+        headers_to_split_on=[("h1", "Header 1"), ("h2", "Header 2"), ("h3", "Header 3")]
+    )
+    return splitter.split_text(html)
 ```
+
+Header-based splitters can produce sections longer than your target size; run a size-based splitter over oversized sections afterwards.
+
+## Metadata Enrichment
+
+Attach metadata to every chunk at ingest. It enables filtering, citations, access control, and targeted re-indexing:
+
+```python
+import hashlib
+from datetime import datetime, timezone
+
+def enrich(chunks: list, source_doc) -> list:
+    for i, chunk in enumerate(chunks):
+        chunk.metadata.update({
+            "source": source_doc.metadata["source"],      # URL or file path, for citations
+            "section": chunk.metadata.get("h2") or chunk.metadata.get("Header 2"),
+            "chunk_index": i,
+            "total_chunks": len(chunks),
+            "content_hash": hashlib.sha256(chunk.page_content.encode()).hexdigest(),
+            "has_code": "```" in chunk.page_content,
+            "indexed_at": datetime.now(timezone.utc).isoformat(),
+        })
+    return chunks
+```
+
+The content hash lets you skip re-embedding unchanged chunks when a document is updated.
 
 ## Chunk Size Guidelines
 
-| Content Type | Recommended Size | Overlap |
-|--------------|------------------|---------|
+Starting points to tune, not measured optima (sizes in tokens):
+
+| Content Type | Starting Size | Overlap |
+|--------------|---------------|---------|
 | Q&A / FAQ | 256-512 | 25-50 |
 | Technical docs | 512-1024 | 50-100 |
 | Legal documents | 1024-2048 | 100-200 |
@@ -280,13 +357,27 @@ def evaluate_chunking(chunks: list[str], test_queries: list[dict]):
     return results
 ```
 
+This checks whether an answer survives chunking intact. To measure whether the retriever then finds it, use the retrieval metrics in `rag-evaluation`.
+
+### Structural Checklist
+
+Sample chunks from each document type and check:
+
+- [ ] Chunks don't break mid-sentence
+- [ ] Code blocks stay intact
+- [ ] Tables aren't split across chunks (or each piece repeats the header row)
+- [ ] Headings stay with their content
+- [ ] Overlap preserves continuity at boundaries
+- [ ] Metadata is present and supports the filters you need
+
 ## Best Practices
 
 1. **Match chunk size to query length** - Chunks should be similar size to expected queries
 2. **Preserve meaning boundaries** - Never split mid-sentence or mid-paragraph
 3. **Include metadata** - Add source, page, section info to each chunk
 4. **Test with real queries** - Evaluate on your actual use cases
-5. **Consider retrieval model** - Some embedding models prefer specific chunk sizes
+5. **Consider the embedding model** - Stay within its maximum input length; text beyond it is truncated
+6. **Start with recursive splitting** - Move to semantic or parent-child chunking when evaluation shows a gap
 
 ## Quick Decision Tree
 
@@ -301,3 +392,9 @@ What type of content?
 └─ Mixed
     └─ Use: Parent-child with semantic leaves
 ```
+
+## References
+
+- LangChain text splitters: https://docs.langchain.com/oss/python/integrations/splitters
+- LlamaIndex node parsers (HierarchicalNodeParser) and AutoMergingRetriever: https://developers.llamaindex.ai/python/framework/module_guides/loading/node_parsers/modules/
+- Late chunking paper (Günther et al., 2024): https://arxiv.org/abs/2409.04701
