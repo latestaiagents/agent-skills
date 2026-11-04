@@ -182,7 +182,7 @@ function generateCostReport(
   const small = byModel.get(SMALL_MODEL_ID) || 0;
   const large = byModel.get(LARGE_MODEL_ID) || 0;
   if (large > small * 10) {
-    opportunities.push('Consider a smaller model for simpler tasks - large-model spend is 10x higher');
+    opportunities.push('Consider a smaller model for simpler tasks - large-model spend dominates this report');
   }
 
   // Check for high output token ratio
