@@ -39,16 +39,15 @@ npx skills add latestaiagents/agent-skills/plugins/qa-testing
 
 ## MCP Tool Integrations
 
-Optional connections to testing tools:
+The plugin's `.mcp.json` declares these vendor-operated MCP servers. Claude Code starts a plugin's MCP servers when the plugin is enabled; remote servers ask you to sign in (OAuth) the first time you use them. Turn off any you don't need with `/mcp`.
 
-| Tool | What It Enables |
-|------|-----------------|
-| **TestRail** | Test case management, reporting |
-| **Xray** | Jira test management integration |
-| **Jira** | Bug tracking, test linking |
-| **GitHub** | CI/CD test integration |
-| **BrowserStack** | Cross-browser testing |
-| **Datadog** | Test monitoring, synthetics |
+| Service | Endpoint | Source |
+|---------|----------|--------|
+| **BrowserStack** | https://mcp.browserstack.com/mcp | BrowserStack-hosted server |
+| **Atlassian (Jira, Confluence)** | https://mcp.atlassian.com/v2/mcp | Atlassian-hosted server |
+| **GitHub** | https://api.githubcopilot.com/mcp/ | GitHub-hosted server (github/github-mcp-server) |
+
+Other tools mentioned in the skills (for example ticketing, cloud, or vector-database tools without an official MCP server listed here) are not preconfigured. Add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -146,7 +145,7 @@ This plugin includes MCP server configurations. Before enabling:
 - **Data privacy**: Use synthetic test data, not real user data
 - **Audit MCP servers**: Review `.mcp.json` before copying
 
-All MCP integrations are marked `optional: true`.
+Plugin MCP servers start when the plugin is enabled; disable any you don't use with `/mcp`.
 
 ## Contributing
 

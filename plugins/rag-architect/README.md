@@ -40,16 +40,13 @@ npx skills add latestaiagents/agent-skills/plugins/rag-architect
 
 ## MCP Tool Integrations
 
-Optional connections to popular RAG infrastructure:
+The plugin's `.mcp.json` declares these vendor-operated MCP servers. Claude Code starts a plugin's MCP servers when the plugin is enabled; remote servers ask you to sign in (OAuth) the first time you use them. Turn off any you don't need with `/mcp`.
 
-| Tool | What It Enables |
-|------|-----------------|
-| **Pinecone** | Managed vector database queries |
-| **Weaviate** | Hybrid search with native BM25 |
-| **Qdrant** | High-performance vector operations |
-| **Neo4j** | Graph database for GraphRAG |
-| **Elasticsearch** | Keyword + vector hybrid search |
-| **OpenAI** | Embeddings and generation |
+| Service | Endpoint | Source |
+|---------|----------|--------|
+| **Pinecone** | `npx -y @pinecone-database/mcp` (needs `PINECONE_API_KEY`) | Pinecone's official package |
+
+Other tools mentioned in the skills (for example ticketing, cloud, or vector-database tools without an official MCP server listed here) are not preconfigured. Add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -139,7 +136,7 @@ This plugin includes MCP server configurations for external tool integrations. B
 - **Principle of least privilege**: Use read-only keys where possible
 - **Audit MCP servers**: Review `.mcp.json` before copying to your config
 
-All MCP integrations are marked `optional: true`.
+Plugin MCP servers start when the plugin is enabled; disable any you don't use with `/mcp`.
 
 ## Contributing
 

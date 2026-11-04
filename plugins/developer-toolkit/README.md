@@ -63,15 +63,16 @@ npx skills add latestaiagents/agent-skills/plugins/developer-toolkit
 
 ## MCP Tool Integrations
 
-Optional connections to developer tools:
+The plugin's `.mcp.json` declares these vendor-operated MCP servers. Claude Code starts a plugin's MCP servers when the plugin is enabled; remote servers ask you to sign in (OAuth) the first time you use them. Turn off any you don't need with `/mcp`.
 
-| Tool | What It Enables |
-|------|-----------------|
-| **GitHub** | Repository management, PRs, issues |
-| **GitLab** | Repository management, CI/CD |
-| **Jira** | Issue tracking, sprint management |
-| **Linear** | Modern issue tracking |
-| **Sentry** | Error tracking, debugging |
+| Service | Endpoint | Source |
+|---------|----------|--------|
+| **GitHub** | https://api.githubcopilot.com/mcp/ | GitHub-hosted server (github/github-mcp-server) |
+| **Sentry** | https://mcp.sentry.dev/mcp | Sentry-hosted server |
+| **Linear** | https://mcp.linear.app/mcp | Linear-hosted server |
+| **Atlassian (Jira, Confluence)** | https://mcp.atlassian.com/v2/mcp | Atlassian-hosted server |
+
+Other tools mentioned in the skills (for example ticketing, cloud, or vector-database tools without an official MCP server listed here) are not preconfigured. Add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -125,7 +126,7 @@ This plugin includes MCP server configurations. Before enabling:
 - **Principle of least privilege**: Use scoped tokens
 - **Audit MCP servers**: Review `.mcp.json` before copying
 
-All MCP integrations are marked `optional: true`.
+Plugin MCP servers start when the plugin is enabled; disable any you don't use with `/mcp`.
 
 ## Contributing
 
