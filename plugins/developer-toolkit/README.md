@@ -7,12 +7,12 @@ Master Git workflows, debug like a pro, write better code with AI assistance, an
 ## Quick Install
 
 ```bash
-# Install via Claude Code CLI
-/plugin install latestaiagents/agent-skills/plugins/developer-toolkit
-
-# Or using npx
-npx skills add latestaiagents/agent-skills/plugins/developer-toolkit
+# In Claude Code: add the marketplace once, then install this plugin
+/plugin marketplace add latestaiagents/agent-skills
+/plugin install developer-toolkit@latestaiagents
 ```
+
+To install only the skills into another agent, use the Skills CLI with a skill name, for example `npx skills add latestaiagents/agent-skills --skill <skill-name>`.
 
 > **Note**: For complete plugin documentation, see the [official Claude Code plugins guide](https://code.claude.com/docs/en/plugins).
 

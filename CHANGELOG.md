@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Plugin READMEs now show the working install flow (`/plugin marketplace add` then `/plugin install <name>@latestaiagents`) instead of unsupported path-based commands.
 - RAG code samples: Cypher built from f-strings now uses parameters; `histogram_quantile` alert expressions use bucket rates; NDCG uses the ideal ranking of all relevant documents; a retrieval-gate substring check that matched "NO_RETRIEVE" as "RETRIEVE".
 
 ## [2.0.0] - 2026-11-04

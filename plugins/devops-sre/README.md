@@ -1,22 +1,18 @@
 # DevOps/SRE Plugin for Claude Code
 
-**The most comprehensive DevOps and Site Reliability Engineering toolkit for AI coding agents.**
+**DevOps and Site Reliability Engineering skills and commands for AI coding agents.**
 
 Complete incident response, observability, reliability engineering, on-call management, and deployment automation - all integrated with your existing tools.
 
 ## Quick Install
 
 ```bash
-# Install via Claude Code CLI
-/plugin install latestaiagents/agent-skills/plugins/devops-sre
-
-# Or using npx
-npx skills add latestaiagents/agent-skills/plugins/devops-sre
-
-# Or clone and install locally
-git clone https://github.com/latestaiagents/agent-skills.git
-cd agent-skills && /plugin install ./plugins/devops-sre
+# In Claude Code: add the marketplace once, then install this plugin
+/plugin marketplace add latestaiagents/agent-skills
+/plugin install devops-sre@latestaiagents
 ```
+
+To install only the skills into another agent, use the Skills CLI with a skill name, for example `npx skills add latestaiagents/agent-skills --skill <skill-name>`.
 
 > **Note**: For complete plugin documentation, see the [official Claude Code plugins guide](https://code.claude.com/docs/en/plugins).
 
