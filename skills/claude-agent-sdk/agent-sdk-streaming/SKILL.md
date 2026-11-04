@@ -1,208 +1,126 @@
 ---
 name: agent-sdk-streaming
 description: |
-  Stream agent output correctly — text deltas, tool-use events, thinking deltas, progress indicators — without dropping events or blocking on long tool calls. Covers backpressure, error handling, and UX patterns.
-  Use this skill when building agent UIs (chat, CLI), ensuring agents feel responsive, or debugging dropped/truncated streams.
-  Activate when: agent streaming, stream events, text deltas, streaming UI, SSE agent, stream tool use.
+  Stream Claude Agent SDK output to a UI: the default message flow, enabling partial messages with includePartialMessages / include_partial_messages, handling stream_event deltas for text and tool input, attributing subagent output, and handling cut-off streams.
+  Use this skill when building a chat or progress UI on top of the Agent SDK, showing tool activity live, or debugging missing or out-of-order streamed output.
+  Activate when: agent SDK streaming, includePartialMessages, include_partial_messages, stream_event, StreamEvent, SDKPartialAssistantMessage, text_delta, input_json_delta, real-time agent output.
 ---
 
 # Agent SDK Streaming
 
-**Streaming is the difference between "this agent works" and "this agent feels alive". Stream text as it generates, show tool activity, and never block the UI on a long tool call.**
+**By default the Agent SDK yields a complete assistant message per content block. Turn on partial messages to receive raw Claude API stream events as tokens arrive, then render text and tool activity yourself.**
 
 ## When to Use
 
-- Building any interactive agent UI
-- Long-running agents where users need to see progress
-- Debugging "why does my agent hang?" (often: you're not reading the stream)
+- A chat UI that should show text as it is generated
+- A progress view that shows which tool is running
+- Diagnosing why streamed output looks incomplete or ordered unexpectedly
 
-## Event Types
+## Workflow
 
-The SDK emits a typed stream of events. Core types:
+### Step 1: Know the default flow
 
-| Event | When | UI treatment |
-|---|---|---|
-| `assistant` with text block | Model generates text | Append to current message bubble |
-| `assistant` with thinking | Extended thinking | Show "thinking..." spinner |
-| `assistant` with tool_use | Model decides to call tool | Show tool badge ("calling web_fetch...") |
-| `user` with tool_result | Tool returned | Show result or just acknowledge |
-| `system` with progress | Tool progress notification | Update progress bar |
-| `result` | Turn complete | Remove spinner, finalize |
+Without partial messages you still get a useful stream of whole messages:
 
-## TypeScript Streaming
+| Message | TypeScript check | Python type |
+|---------|------------------|-------------|
+| Session init | `type === "system" && subtype === "init"` | `SystemMessage` |
+| Complete content block | `type === "assistant"` (content at `message.message.content`) | `AssistantMessage` (content at `message.content`) |
+| Final outcome | `type === "result"` | `ResultMessage` |
+
+Each non-empty content block arrives as its own assistant message; a response with text and a tool call yields two assistant messages that share a message ID. If one progress line per tool call is enough, you may not need partial messages at all.
+
+### Step 2: Enable partial messages
 
 ```ts
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
-const ui = new ChatUI();
-
-for await (const msg of query({ prompt, options: { model: "claude-sonnet-4-6" } })) {
-  switch (msg.type) {
-    case "assistant": {
-      for (const block of msg.message.content) {
-        if (block.type === "text") ui.appendText(block.text);
-        if (block.type === "thinking") ui.showThinking(block.thinking);
-        if (block.type === "tool_use") ui.showToolCall(block.name, block.input);
-      }
-      break;
+for await (const message of query({
+  prompt: "Find all TODO comments in the codebase",
+  options: { includePartialMessages: true, allowedTools: ["Read", "Grep"] },
+})) {
+  if (message.type === "stream_event") {
+    const event = message.event;
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      process.stdout.write(event.delta.text);
     }
-    case "user": {
-      for (const block of msg.message.content) {
-        if (block.type === "tool_result") ui.showToolResult(block.tool_use_id, block.content);
-      }
-      break;
-    }
-    case "result": {
-      ui.finalize(msg.result);
-      break;
-    }
+  } else if (message.type === "result") {
+    console.log(`\n[${message.subtype}]`);
   }
 }
 ```
 
-## Text Deltas vs Messages
+```python
+from claude_agent_sdk import query, ClaudeAgentOptions, ResultMessage
+from claude_agent_sdk.types import StreamEvent
 
-Some SDK versions emit full messages (with cumulative text) rather than deltas. Handle both:
-
-```ts
-let lastText = "";
-// on assistant text:
-const newText = block.text.slice(lastText.length);
-ui.appendText(newText);
-lastText = block.text;
+async for message in query(
+    prompt="Find all TODO comments in the codebase",
+    options=ClaudeAgentOptions(include_partial_messages=True, allowed_tools=["Read", "Grep"]),
+):
+    if isinstance(message, StreamEvent):
+        event = message.event
+        if event.get("type") == "content_block_delta" and event.get("delta", {}).get("type") == "text_delta":
+            print(event["delta"].get("text", ""), end="", flush=True)
+    elif isinstance(message, ResultMessage):
+        print(f"\n[{message.subtype}]")
 ```
 
-Check your SDK version's docs; deltas reduce UI work but complete messages simplify state.
+The wrapper type is `SDKPartialAssistantMessage` (`type: "stream_event"`) in TypeScript and `StreamEvent` in Python. Its `event` field is a raw Claude API streaming event, not accumulated text: you accumulate deltas yourself.
 
-## Streaming to a Web Client
+### Step 3: Stream tool calls
 
-For web UIs, bridge Node stream → SSE:
+Track `content_block_start` for `tool_use` blocks, accumulate `input_json_delta.partial_json`, and finalize on `content_block_stop`.
 
 ```ts
-app.get("/chat", async (req, res) => {
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.flushHeaders();
+let currentTool: string | null = null;
+let toolInput = "";
 
-  for await (const msg of query({ prompt: req.query.q, options: {...} })) {
-    res.write(`data: ${JSON.stringify(msg)}\n\n`);
-    if (typeof (res as any).flush === "function") (res as any).flush();
+if (message.type === "stream_event") {
+  const e = message.event;
+  if (e.type === "content_block_start" && e.content_block.type === "tool_use") {
+    currentTool = e.content_block.name;
+    toolInput = "";
+    ui.showToolStarted(currentTool);
+  } else if (e.type === "content_block_delta" && e.delta.type === "input_json_delta") {
+    toolInput += e.delta.partial_json;
+  } else if (e.type === "content_block_stop" && currentTool) {
+    ui.showToolInput(currentTool, toolInput);
+    currentTool = null;
   }
-  res.end();
-});
-```
-
-Gotchas:
-
-- Disable proxy buffering (`X-Accel-Buffering: no`) if behind nginx
-- Flush after every write — otherwise the browser sees nothing for 30s
-- Use heartbeat comments (`: ping\n\n`) every 15s to prevent proxy idle timeouts
-
-## React Hook Pattern
-
-```tsx
-function useAgent() {
-  const [messages, setMessages] = useState([]);
-  const [streaming, setStreaming] = useState(false);
-
-  const send = async (prompt: string) => {
-    setStreaming(true);
-    const res = await fetch("/chat?q=" + encodeURIComponent(prompt));
-    const reader = res.body!.getReader();
-    const decoder = new TextDecoder();
-    let buf = "";
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const events = buf.split("\n\n");
-      buf = events.pop()!;
-      for (const evt of events) {
-        if (evt.startsWith("data: ")) {
-          const msg = JSON.parse(evt.slice(6));
-          setMessages((m) => reduceAgentMsg(m, msg));
-        }
-      }
-    }
-    setStreaming(false);
-  };
-
-  return { messages, streaming, send };
 }
 ```
 
-## Backpressure
+Partial JSON is unvalidated until the block completes. Do not act on it.
 
-If the UI renders slower than events arrive:
+### Step 4: Understand ordering
 
-- Coalesce adjacent text deltas into one render frame (throttle to 30 FPS)
-- Batch tool-use and tool-result events into grouped UI updates
-- For huge responses, consider virtualization (react-virtuoso) so DOM stays light
+With partial messages on, the docs describe this order per block: `content_block_start`, the deltas, then the complete assistant message, then `content_block_stop`; then `message_delta` and `message_stop`, tool execution, more events for the next turn, and finally the result. Render from deltas for responsiveness, but treat the complete assistant message as the source of truth.
 
-## Cancellation
+### Step 5: Attribute subagent work
 
-Users change their mind. Support interrupting a running agent:
+Stream events are emitted for the main session only; token-level deltas from subagents are not forwarded, and `parent_tool_use_id` on stream events is always null. To show subagent progress, use the complete messages, which carry `parent_tool_use_id` (see `sub-agent-delegation`).
 
-```ts
-const controller = new AbortController();
+### Step 6: Handle cut-off streams
 
-for await (const msg of query({
-  prompt,
-  options: { abortController: controller },
-})) { /* ... */ }
+An interrupted turn, a dropped connection, or a fallback to a non-streaming request can cut a message short. The docs say you still receive `message_stop`, but `content_block_stop` (for an open tool call) and `message_delta` may be missing. If `message_stop` arrives while a tool block is open, treat that tool input as incomplete, and do not wait for `message_delta` on a cut message. Older SDK versions could end a turn without `message_stop`; upgrade if replies stay marked as in progress.
 
-// elsewhere:
-cancelButton.onclick = () => controller.abort();
-```
+### Step 7: Know the limitations
 
-Always cancel gracefully — show "Stopped by user" instead of a broken state.
-
-## Error Handling
-
-```ts
-try {
-  for await (const msg of query({ prompt, options })) { /* ... */ }
-} catch (err) {
-  if (err.name === "AbortError") ui.showStopped();
-  else if (err.status === 429) ui.showRateLimit();
-  else ui.showError(err.message);
-}
-```
-
-Don't silently fail — users need to know whether to retry.
-
-## Showing Tool Activity
-
-Raw tool calls are noisy. Map them to user-friendly UI:
-
-```ts
-const TOOL_LABELS: Record<string, string> = {
-  web_fetch: "Looking up the web",
-  code_execution: "Running code",
-  Task: "Delegating research",
-};
-
-ui.showToolCall = (name, input) => {
-  ui.addStatusLine(TOOL_LABELS[name] ?? `Running ${name}...`);
-};
-```
-
-Collapse details into an expandable disclosure — power users want to see the raw call; others don't.
-
-## Anti-Patterns
-
-1. **Awaiting the full response** then rendering — defeats streaming entirely
-2. **No flush** on server — browser gets nothing until buffer fills
-3. **No cancellation path** — users stuck watching a runaway agent
-4. **Rendering every text delta synchronously** — UI jank on long responses
-5. **Logging nothing on stream end** — can't diagnose partial failures
+With structured output, the JSON streams as unvalidated `input_json_delta` chunks of a tool call; only the validated value reaches the final result's `structured_output`.
 
 ## Best Practices
 
-1. Stream everything — text, thinking, tool calls, results
-2. Flush after every SSE write; set `X-Accel-Buffering: no` at proxies
-3. Coalesce text deltas to 30 FPS rendering
-4. Support abort with a cancel button
-5. Map tool calls to user-friendly labels; hide internals behind disclosure
-6. Emit heartbeats on long tool waits so connections don't die
-7. Show distinct visual states for thinking vs text vs tool use
+1. Enable partial messages only where a UI needs token-level updates
+2. Accumulate deltas per content block, then reconcile with the complete message
+3. Never execute or persist partial tool input
+4. Show subagent activity from complete messages, not stream events
+5. Close any open UI state on `message_stop` and on the final result
+6. Record cost and session ID from the result message only
+
+## References
+
+- Stream responses in real time: https://code.claude.com/docs/en/agent-sdk/streaming-output
+- TypeScript reference: https://code.claude.com/docs/en/agent-sdk/typescript
+- Python reference: https://code.claude.com/docs/en/agent-sdk/python
+- Subagents (detecting subagent messages): https://code.claude.com/docs/en/agent-sdk/subagents

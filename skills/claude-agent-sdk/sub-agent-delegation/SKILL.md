@@ -1,150 +1,124 @@
 ---
 name: sub-agent-delegation
 description: |
-  Delegate work to sub-agents via the Task/Agent tool — parallel research, isolated context windows, specialized expertise. Covers when sub-agents help vs hurt, prompt shape, and result handling.
-  Use this skill when building agents that need to research in parallel, process independent work items, or isolate context-heavy sub-tasks.
-  Activate when: sub-agents, Task tool, Agent tool, parallel agents, agent delegation, spawn agent, multi-agent.
+  Delegate work to subagents in the Claude Agent SDK: define them with the agents option (AgentDefinition), restrict their tools, pass the right context in the Agent tool prompt, detect subagent messages, resume subagents, and cap depth, concurrency, and spend.
+  Use this skill when parallelizing research or review across subagents, keeping the main context small, giving a subtask specialized instructions or read-only tools, or debugging why Claude does not delegate.
+  Activate when: subagent, sub-agent, agents option, AgentDefinition, Agent tool, Task tool, parallel agents, delegate to agent, parent_tool_use_id, CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS.
 ---
 
-# Sub-Agent Delegation
+# Subagent Delegation
 
-**Sub-agents are isolated agent invocations spawned from a parent. They run in a fresh context, do focused work, and return a single result. Use them to parallelize, specialize, and protect context.**
+**A subagent is a separate agent instance the main agent spawns through the Agent tool. It starts with its own context, does focused work, and returns only its final report. Use it to isolate context, run independent work in parallel, specialize instructions, and restrict tools.**
 
 ## When to Use
 
-- Parallel research (5 topics × 1 agent each, run concurrently)
-- Context-heavy sub-tasks that would bloat the parent's window
-- Specialist work (a "code reviewer" sub-agent, a "security auditor" sub-agent)
-- Independent work items where errors shouldn't compound
+- Independent subtasks that can run in parallel (for example style, security, and test-coverage reviews)
+- Exploration that would flood the main context with file contents
+- A subtask that needs a specialized prompt or a narrower tool set
 
 ## When NOT to Use
 
-- Trivial single-step tasks — sub-agent overhead isn't worth it
-- Tasks that need to see the parent's full context — you'll have to pass it, defeating the isolation
-- Highly interactive work — sub-agents don't ask clarifying questions back
+- Small tasks where the spawn overhead outweighs the benefit
+- Tightly coupled steps where each depends on the previous result
+- When the subagent would need most of the parent's context anyway (consider a fork, below)
 
-## The Model
+## Workflow
 
-Parent agent sees a `Task` (or `Agent`) tool. When invoked, it spawns a sub-agent with:
-
-- A fresh conversation (no parent history)
-- Its own tool set (may be a subset of parent's)
-- A single prompt describing the work
-- A requirement to return ONE final response
-
-The sub-agent's intermediate tool calls are NOT visible to the parent — only the final result.
-
-## SDK Usage
+### Step 1: Define subagents with the `agents` option
 
 ```ts
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
-for await (const msg of query({
-  prompt: "Research and compare the top 3 vector databases. Summarize pros/cons.",
+for await (const message of query({
+  prompt: "Review the authentication module for security issues",
   options: {
-    model: "claude-sonnet-4-6",
-    allowedTools: ["Task", "WebFetch", "Read"],
+    allowedTools: ["Read", "Grep", "Glob", "Agent"],
+    agents: {
+      "code-reviewer": {
+        description: "Expert code review specialist. Use for quality, security, and maintainability reviews.",
+        prompt: "You are a code review specialist. Identify vulnerabilities and suggest specific fixes. Be concise.",
+        tools: ["Read", "Grep", "Glob"], // read-only
+      },
+      "test-runner": {
+        description: "Runs and analyzes test suites. Use for test execution and coverage analysis.",
+        prompt: "Run tests and explain failures clearly.",
+        tools: ["Bash", "Read", "Grep"],
+      },
+    },
   },
-})) { /* ... */ }
-```
-
-The parent agent decides to invoke `Task` with a prompt like "Research Pinecone's pros and cons. Use WebFetch. Report in under 200 words." Three parallel Task calls, three independent contexts, three summaries returned.
-
-## Parallel Spawning
-
-The parent can issue multiple tool calls in one step:
-
-```
-Parent: Let me research all three in parallel.
-[tool_use: Task]   Research Pinecone...
-[tool_use: Task]   Research Weaviate...
-[tool_use: Task]   Research Qdrant...
-```
-
-Three sub-agents run concurrently. Parent waits for all three results, then synthesizes.
-
-## Prompt Shape for Sub-Agents
-
-Sub-agents start with nothing. Prompt them like a smart colleague who just walked in:
-
-1. State the goal
-2. Give enough context to make judgment calls
-3. Specify output format and length
-4. List what's in scope vs out of scope
-
-**Bad prompt:** "Find info about Pinecone"
-**Good prompt:** "Research Pinecone as a vector DB for a 10M-vector production workload. Find pricing, latency at 10M scale, clustering support, filtering support. Report as a 200-word summary with bullet points for each metric. Do not cover marketing fluff."
-
-## Handling Sub-Agent Results
-
-```ts
-hooks: {
-  PostToolUse: async ({ toolName, output }) => {
-    if (toolName === "Task") {
-      await db.logDelegation({ prompt: output.prompt, result: output.result });
-    }
-  },
+})) {
+  if ("result" in message) console.log(message.result);
 }
 ```
 
-Log every delegation. Sub-agents can fail, loop, or hallucinate like any agent — audit them.
+Python uses `ClaudeAgentOptions(agents={"code-reviewer": AgentDefinition(description=..., prompt=..., tools=[...])})`. Subagents can also be defined as Markdown files in `.claude/agents/`; programmatic definitions win on name conflicts. Claude can always use the built-in `general-purpose` subagent.
 
-## Context Economics
+Key `AgentDefinition` fields (per docs): `description` and `prompt` (required), `tools`, `disallowedTools`, `model` (an alias such as `"sonnet"`, `"inherit"`, or a full ID), `maxTurns`, `skills`, `mcpServers`, `background`, `effort`, `permissionMode`. Some fields are TypeScript-only; check the reference for your SDK.
 
-Sub-agents cost extra — they run a full model inference. But they save parent tokens:
+### Step 2: Write descriptions that trigger delegation
 
-- Without sub-agent: parent processes full raw research → 50K tokens in context
-- With sub-agent: parent sees 500-word summary → 500 tokens in context
+Claude chooses a subagent by matching the task to each `description`. Say when to use it, not just what it is. To force delegation, name the agent in the prompt: "Use the code-reviewer agent to check the auth module."
 
-Net: you pay more compute, save context window for reasoning. Worth it when parent is doing long reasoning on top of research.
+### Step 3: Pass context explicitly
 
-## Specialization Pattern
+A non-fork subagent does not see the parent's conversation, tool results, or system prompt. It receives its own `prompt`, the Agent tool's prompt string, project CLAUDE.md (unless omitted), and its tool definitions. Put file paths, error messages, and decisions it needs into the delegation prompt. A fork (`subagent_type: "fork"`) instead copies the conversation so far; deny it with `disallowedTools: ["Agent(fork)"]` if you do not want that.
 
-Create multiple agent "personas" — each a sub-agent type with specialized prompts and tools:
+### Step 4: Restrict tools
+
+Omit `tools` to inherit the tools available to subagents, or list only what the job needs. A tool left out is simply absent, with no prompt or error.
+
+| Use case | Tools |
+|----------|-------|
+| Read-only analysis | `Read`, `Grep`, `Glob` |
+| Test execution | `Bash`, `Read`, `Grep` |
+| Code modification | `Read`, `Edit`, `Write`, `Grep`, `Glob` |
+
+Permission modes interact with inheritance (for example, a plan-mode parent keeps subagents in plan mode); see the permissions page before relying on a subagent's own `permissionMode`.
+
+### Step 5: Detect subagent activity
+
+Subagents are invoked through a `tool_use` block named `"Agent"`; older versions used `"Task"` (and the `system` `init` tools list still shows `Task`), so match both. Messages produced inside a subagent carry `parent_tool_use_id`. In TypeScript, assistant content is at `message.message.content`.
 
 ```ts
-// Parent system prompt:
-"You orchestrate work across:
-- 'researcher' sub-agents (WebFetch, Read) for gathering info
-- 'reviewer' sub-agents (Read, Grep) for code review
-- 'writer' sub-agents (Read, Write) for drafting
-
-Delegate to the right one based on the task."
+for (const block of (message as any).message?.content ?? []) {
+  if (block.type === "tool_use" && (block.name === "Agent" || block.name === "Task")) {
+    console.log("delegated to", block.input.subagent_type);
+  }
+}
+if ((message as any).parent_tool_use_id) console.log("  (inside subagent)");
 ```
 
-The parent plans; specialists execute.
+Token-level stream events are not forwarded from subagents (see `agent-sdk-streaming`).
 
-## Sub-Agent Error Handling
+### Step 6: Expect background runs and resumption
 
-A sub-agent can return errors:
+By default a spawned subagent can run in the background (the Agent tool result reports `status: "async_launched"`) and its report arrives in a later turn; Claude waits when its next step needs the report. To resume a subagent, capture the session ID and the `agentId` from the Agent tool result, then `resume` the same session with the same `agents` definitions and reference the agent ID in the prompt.
 
-- "I couldn't find relevant info" — retry with refined prompt or move on
-- "The tool I need isn't available" — parent decides alternative
-- Silent bad output — parent should verify critical results before using
+### Step 7: Cap depth, concurrency, and spend
 
-Always have the parent sanity-check sub-agent output before passing to user.
+Each subagent makes its own API requests, which count toward the query's cost, and subagents can spawn their own. Bound the tree:
 
-## Limits
+| Limit | Setting |
+|-------|---------|
+| Nesting depth | `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` via the `env` option |
+| Concurrent subagents | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` via the `env` option |
+| Total spend | `maxBudgetUsd` / `max_budget_usd` |
 
-- No nested delegation by default — sub-agents don't spawn sub-sub-agents (prevents runaway chains)
-- Sub-agent budget tokens come from parent's budget
-- Too many parallel sub-agents can rate-limit you
-- Sub-agents can't communicate with each other — only through the parent
-
-## Anti-Patterns
-
-1. **Delegating trivial work** — sub-agent spin-up costs more than the task
-2. **Needing the parent's context** — passing full history to sub-agent defeats purpose
-3. **Sub-agent that returns "the full details"** — parent gets a firehose; should return a summary
-4. **No log of delegations** — can't debug when something went wrong
-5. **Unbounded parallel spawn** — 50 sub-agents = 50× rate limit consumption
+In TypeScript the `env` option replaces the subprocess environment, so spread `process.env` into it; Python merges it. These limits depend on recent SDK versions; check the subagents page for the minimums and defaults.
 
 ## Best Practices
 
-1. Use sub-agents for research, context isolation, specialist work
-2. Prompt them self-contained — they have no prior context
-3. Require summarized output (word limit)
-4. Parallelize independent work; sequentialize when dependencies exist
-5. Log every delegation with prompt and result
-6. Cap parallel spawn count (e.g., max 5 concurrent)
-7. Have parent verify critical sub-agent output before acting on it
+1. Give each subagent one clear job, a "use when" description, and the smallest tool set
+2. Put all needed context in the delegation prompt
+3. Ask for a structured, concise final report so the parent's context stays small
+4. Match both `Agent` and `Task` when detecting delegation
+5. Set depth, concurrency, and budget limits on unattended runs
+6. If Claude does not delegate, sharpen the description or name the agent explicitly
+
+## References
+
+- Subagents in the SDK: https://code.claude.com/docs/en/agent-sdk/subagents
+- Claude Code subagents: https://code.claude.com/docs/en/sub-agents
+- Permissions (subagent inheritance): https://code.claude.com/docs/en/agent-sdk/permissions
+- TypeScript reference: https://code.claude.com/docs/en/agent-sdk/typescript
+- Python reference: https://code.claude.com/docs/en/agent-sdk/python
