@@ -1,6 +1,6 @@
 {
-  "name": "agent-architect",
-  "version": "1.0.0",
+  "name": "agent-plugin",
+  "version": "2.0.0",
   "description": "Complete multi-agent systems toolkit: LangGraph workflows, agent orchestration patterns, supervisor hierarchies, human-in-the-loop, A2A protocols, memory systems, and production deployment.",
   "author": {
     "name": "latestaiagents",
@@ -21,8 +21,10 @@
     "agentic-ai",
     "workflow-automation"
   ],
-  "category": "AI/ML Engineering",
-  "skills": "./skills",
-  "commands": "./commands",
-  "mcp": "./.mcp.json"
+  "skills": [
+    "./skills/langgraph",
+    "./skills/patterns",
+    "./skills/testing"
+  ],
+  "commands": "./commands"
 }

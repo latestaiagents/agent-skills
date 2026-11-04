@@ -1,6 +1,6 @@
 {
   "name": "qa-testing",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Complete QA and testing toolkit: test strategy, automation patterns, API testing, performance testing, test case design, and bug management for quality engineering.",
   "author": {
     "name": "latestaiagents",
@@ -21,8 +21,12 @@
     "quality-assurance",
     "e2e-testing"
   ],
-  "category": "Quality Assurance",
-  "skills": "./skills",
-  "commands": "./commands",
-  "mcp": "./.mcp.json"
+  "skills": [
+    "./skills/api-testing",
+    "./skills/automation",
+    "./skills/performance",
+    "./skills/test-strategy",
+    "./skills/test-writing"
+  ],
+  "commands": "./commands"
 }

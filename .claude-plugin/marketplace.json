@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Professional skills and plugins for AI coding agents — organized by audience for easy discovery.",
-    "version": "1.1.0"
+    "version": "2.0.0"
   },
   "plugins": [
     {
       "name": "latestaiagents-full",
       "source": "./",
       "description": "Complete suite: 94 skills + 10 slash commands. Everything you need for professional AI-assisted development in 2026, including MCP, Claude 4.6 features, Claude Agent SDK, skills authoring, and evals.",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -35,7 +35,7 @@
       "name": "safety",
       "source": "./skills/safety",
       "description": "Essential safety skills. Recommended for everyone. Prevents accidental data loss and destructive operations.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -49,13 +49,16 @@
         "core",
         "protection"
       ],
-      "category": "Essential"
+      "category": "Essential",
+      "skills": [
+        "./ai-safety-guardrails"
+      ]
     },
     {
       "name": "developer",
       "source": "./skills/developer",
       "description": "For software developers. Git workflows, code intelligence, and debugging tools. 19 skills total.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -69,13 +72,18 @@
         "code-review",
         "testing"
       ],
-      "category": "Developer Tools"
+      "category": "Developer Tools",
+      "skills": [
+        "./code-intelligence",
+        "./debug-detective",
+        "./git-mastery"
+      ]
     },
     {
       "name": "mlops",
       "source": "./skills/mlops",
       "description": "For architects and platform engineers. Multi-agent systems, LangGraph 1.0, LLMOps, and production AI patterns. 20 skills total.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -89,13 +97,17 @@
         "platform",
         "advanced"
       ],
-      "category": "Advanced"
+      "category": "Advanced",
+      "skills": [
+        "./agent-architect",
+        "./llmops-guardian"
+      ]
     },
     {
       "name": "git-mastery",
       "source": "./skills/developer/git-mastery",
       "description": "Stop fighting Git. Merge conflicts, undo mistakes, rebase safely, commit messages, branching strategies.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -109,13 +121,16 @@
         "commit",
         "branch"
       ],
-      "category": "Version Control"
+      "category": "Version Control",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "code-intelligence",
       "source": "./skills/developer/code-intelligence",
       "description": "Ship 10x faster with AI. Context building, code review, refactoring, test generation, debugging workflows.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -129,13 +144,16 @@
         "testing",
         "debugging"
       ],
-      "category": "AI Coding"
+      "category": "AI Coding",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "debug-detective",
       "source": "./skills/developer/debug-detective",
       "description": "Find bugs in minutes. Error analysis, log forensics, stack traces, performance profiling, dependency conflicts.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -149,13 +167,16 @@
         "performance",
         "profiling"
       ],
-      "category": "Debugging"
+      "category": "Debugging",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "agent-architect",
       "source": "./skills/mlops/agent-architect",
       "description": "Design multi-agent systems that work. Supervisor patterns, LangGraph 1.0, human-in-loop, checkpointing, A2A protocols. 13 skills.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -168,13 +189,16 @@
         "ai-agents",
         "architecture"
       ],
-      "category": "AI Architecture"
+      "category": "AI Architecture",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "llmops-guardian",
       "source": "./skills/mlops/llmops-guardian",
       "description": "Production LLM systems done right. Cost analysis, caching, rate limiting, audit logging, security, fallbacks.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -189,13 +213,16 @@
         "security",
         "compliance"
       ],
-      "category": "LLMOps"
+      "category": "LLMOps",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "ai-safety-guardrails",
       "source": "./skills/safety/ai-safety-guardrails",
       "description": "Never let AI destroy your data. Mandatory confirmations for destructive operations, migration safety, backup protocols.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -209,13 +236,16 @@
         "migrations",
         "backups"
       ],
-      "category": "Safety"
+      "category": "Safety",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "security",
       "source": "./skills/security",
       "description": "Comprehensive security skills. OWASP Top 10, API security, secrets detection, and secure coding practices. 16 skills total.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -230,13 +260,17 @@
         "authentication",
         "encryption"
       ],
-      "category": "Security"
+      "category": "Security",
+      "skills": [
+        "./common-security",
+        "./owasp-guardian"
+      ]
     },
     {
       "name": "owasp-guardian",
       "source": "./skills/security/owasp-guardian",
       "description": "OWASP Top 10 security skills. Injection, auth, XSS, access control, and more. 10 skills covering critical vulnerabilities.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -251,13 +285,16 @@
         "authentication",
         "vulnerabilities"
       ],
-      "category": "Security"
+      "category": "Security",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "common-security",
       "source": "./skills/security/common-security",
       "description": "Essential security practices. API security, secrets detection, CSRF protection, secure headers, JWT security. 6 skills.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -272,13 +309,16 @@
         "headers",
         "code-review"
       ],
-      "category": "Security"
+      "category": "Security",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "rag-architect",
       "source": "./skills/rag-architect",
       "description": "Build production RAG systems with 2026 best practices. Hybrid retrieval, GraphRAG, agentic RAG, CRAG, evaluation. 7 skills.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -293,13 +333,16 @@
         "embeddings",
         "llm"
       ],
-      "category": "RAG & Retrieval"
+      "category": "RAG & Retrieval",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "devops-sre",
       "source": "./plugins/devops-sre",
       "description": "Full DevOps/SRE plugin with MCP integrations: incident response, runbooks, on-call management, Kubernetes, observability. Connects to Datadog, PagerDuty, AWS. 8 skills + 6 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -322,7 +365,7 @@
       "name": "rag-plugin",
       "source": "./plugins/rag-architect",
       "description": "Full RAG plugin with MCP integrations: chunking, hybrid retrieval, GraphRAG, agentic RAG, evaluation. Connects to Pinecone, Weaviate, Qdrant, Neo4j. 7 skills + 3 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -344,7 +387,7 @@
       "name": "security-guardian",
       "source": "./plugins/security-guardian",
       "description": "Full security plugin with MCP integrations: OWASP Top 10, secure code review, vulnerability detection, secrets scanning. Connects to Snyk, Semgrep, Trivy, Vault. 10 skills + 2 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -366,7 +409,7 @@
       "name": "agent-plugin",
       "source": "./plugins/agent-architect",
       "description": "Full multi-agent plugin with MCP integrations: LangGraph workflows, supervisor patterns, human-in-loop, A2A protocols. Connects to LangSmith, Redis, PostgreSQL. 13 skills + 2 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -387,7 +430,7 @@
       "name": "developer-toolkit",
       "source": "./plugins/developer-toolkit",
       "description": "Full developer plugin with MCP integrations: Git mastery, debugging, code intelligence, AI-assisted development. Connects to GitHub, GitLab, Jira, Sentry. 19 skills + 2 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -409,7 +452,7 @@
       "name": "hr-people-ops",
       "source": "./plugins/hr-people-ops",
       "description": "Full HR/People Ops plugin with MCP integrations: job descriptions, recruiting, performance reviews, onboarding. Connects to Greenhouse, Lever, Workday, BambooHR. 6 skills + 2 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -431,7 +474,7 @@
       "name": "mcp-mastery",
       "source": "./skills/mcp-mastery",
       "description": "Build and consume MCP servers the right way. Server authoring, client integration, tool design, OAuth 2.1, transports, and security. 7 skills for the Model Context Protocol era.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -447,13 +490,16 @@
         "tools",
         "integration"
       ],
-      "category": "AI Integration"
+      "category": "AI Integration",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "messages-api-features",
       "source": "./skills/messages-api-features",
       "description": "Use Claude API platform features correctly: thinking and effort, prompt caching, long context and context management, memory tool, code execution, web search and fetch, and computer use. Version-neutral guidance with links to the official docs. 7 skills.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -471,13 +517,16 @@
         "computer-use",
         "long-context"
       ],
-      "category": "AI Platform"
+      "category": "AI Platform",
+      "skills": [
+        "./"
+      ]
     },
     {
-      "name": "claude-agent-sdk",
+      "name": "agent-sdk",
       "source": "./skills/claude-agent-sdk",
       "description": "Build agents with the Claude Agent SDK. Quickstart, Managed Agents API, session lifecycle, sub-agent delegation, streaming. 5 skills for production agent development.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -492,13 +541,16 @@
         "streaming",
         "agent-framework"
       ],
-      "category": "AI Architecture"
+      "category": "AI Architecture",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "skills-authoring",
       "source": "./skills/skills-authoring",
       "description": "Meta-skill suite: author high-quality agent skills. Frontmatter, activation patterns, progressive disclosure, testing. 4 skills for skill builders.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -512,13 +564,16 @@
         "skill-testing",
         "skill-design"
       ],
-      "category": "Meta"
+      "category": "Meta",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "evals",
       "source": "./skills/evals",
       "description": "Measure and improve LLM quality. LLM-as-judge, eval dataset design, regression evals, golden set maintenance, cost/quality tradeoff. 5 skills for serious eval engineering.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -533,13 +588,16 @@
         "benchmark",
         "cost-quality"
       ],
-      "category": "Quality Assurance"
+      "category": "Quality Assurance",
+      "skills": [
+        "./"
+      ]
     },
     {
       "name": "qa-testing",
       "source": "./plugins/qa-testing",
       "description": "Full QA/Testing plugin with MCP integrations: test planning, Playwright automation, API testing, performance testing. Connects to TestRail, Xray, BrowserStack, Jira. 6 skills + 3 commands.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -615,5 +673,9 @@
         "./"
       ]
     }
-  ]
+  ],
+  "renames": {
+    "claude-4-6-features": "messages-api-features",
+    "claude-agent-sdk": "agent-sdk"
+  }
 }
