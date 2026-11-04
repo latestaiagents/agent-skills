@@ -244,7 +244,7 @@
     {
       "name": "security",
       "source": "./skills/security",
-      "description": "Security skill packs in one install: OWASP-category skills and common security practices. 16 skills. Superset of the security-guardian plugin's 10 skills, without its commands and MCP server.",
+      "description": "Security skill packs in one install: OWASP-category skills and common security practices. 16 skills. Same skills as the security-guardian plugin, without its commands and MCP server.",
       "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
@@ -386,7 +386,7 @@
     {
       "name": "security-guardian",
       "source": "./plugins/security-guardian",
-      "description": "Security plugin: 10 of the 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For all 16 skills without commands, install the security entry.",
+      "description": "Security plugin: all 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For the same skills without commands or MCP, install the security entry.",
       "version": "2.0.0",
       "author": {
         "name": "latestaiagents"

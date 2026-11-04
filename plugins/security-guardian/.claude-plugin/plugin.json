@@ -1,7 +1,7 @@
 {
   "name": "security-guardian",
   "version": "2.0.0",
-  "description": "Security plugin: 10 of the 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For all 16 skills without commands, install the security entry.",
+  "description": "Security plugin: all 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For the same skills without commands or MCP, install the security entry.",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
