@@ -1,6 +1,6 @@
 {
   "name": "agent-plugin",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Multi-agent plugin: the 13 agent-architect skills + 2 commands (design-agent, debug-agent). No MCP servers.",
   "author": {
     "name": "latestaiagents",

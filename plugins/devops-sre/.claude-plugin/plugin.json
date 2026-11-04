@@ -1,6 +1,6 @@
 {
   "name": "devops-sre",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "DevOps/SRE plugin: incident response, runbooks, on-call, Kubernetes troubleshooting, observability, SLOs. 8 skills + 6 commands. MCP servers: Datadog, PagerDuty, GitHub (each needs your own account).",
   "author": {
     "name": "latestaiagents",

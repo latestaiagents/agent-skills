@@ -123,7 +123,7 @@ Add an entry to `.claude-plugin/marketplace.json` and add the suite path to the 
   "name": "suite-name",
   "source": "./skills/suite-name",
   "description": "What it covers. N skills.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": { "name": "latestaiagents" },
   "homepage": "https://github.com/latestaiagents/agent-skills",
   "repository": "https://github.com/latestaiagents/agent-skills",
@@ -196,4 +196,4 @@ npx skills add ./ --skill <skill-name>
 
 ## Version
 
-Current version: 2.0.0. See [CHANGELOG.md](CHANGELOG.md) and [RELEASING.md](RELEASING.md).
+Current version: 2.1.0. See [CHANGELOG.md](CHANGELOG.md) and [RELEASING.md](RELEASING.md).

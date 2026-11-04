@@ -1,7 +1,7 @@
 {
   "name": "latestaiagents",
   "description": "Every skill pack in latestaiagents/agent-skills plus 10 slash commands: safety guardrails, Git, debugging, code intelligence, multi-agent architecture, LLMOps, RAG, security, MCP, Claude API features, Agent SDK, skills authoring, evals, design, SEO, and video.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
