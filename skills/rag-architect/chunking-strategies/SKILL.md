@@ -35,7 +35,7 @@ Poor chunking causes:
 The baseline approach - simple but effective:
 
 ```python
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 def create_fixed_chunks(
     text: str,
@@ -204,7 +204,7 @@ def late_chunking(
 ## Pattern 5: Markdown/Code-Aware Chunking
 
 ```python
-from langchain.text_splitter import (
+from langchain_text_splitters import (
     MarkdownHeaderTextSplitter,
     Language,
     RecursiveCharacterTextSplitter

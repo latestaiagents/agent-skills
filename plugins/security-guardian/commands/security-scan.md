@@ -15,18 +15,20 @@ Tell me:
 
 ## Scan Coverage
 
-### OWASP Top 10 Checks
+### OWASP Top 10:2025 Checks
 
-1. **A01 - Injection** - SQL, NoSQL, Command injection
-2. **A02 - Broken Auth** - Session management, passwords
-3. **A03 - Sensitive Data** - Encryption, data exposure
-4. **A04 - XXE** - XML processing vulnerabilities
-5. **A05 - Access Control** - Authorization flaws
-6. **A06 - Misconfig** - Security settings, defaults
-7. **A07 - XSS** - Cross-site scripting
-8. **A08 - Deserialization** - Unsafe object handling
-9. **A09 - Vulnerable Components** - Dependencies
-10. **A10 - Logging** - Insufficient monitoring
+1. **A01 - Broken Access Control** - Authorization flaws, IDOR, SSRF
+2. **A02 - Security Misconfiguration** - Security settings, defaults, XXE
+3. **A03 - Software Supply Chain Failures** - Vulnerable or untrusted dependencies, build pipeline
+4. **A04 - Cryptographic Failures** - Encryption, sensitive data exposure
+5. **A05 - Injection** - SQL, NoSQL, command injection, XSS
+6. **A06 - Insecure Design** - Missing security controls by design
+7. **A07 - Authentication Failures** - Session management, passwords
+8. **A08 - Software or Data Integrity Failures** - Unsafe deserialization, unsigned updates
+9. **A09 - Security Logging and Alerting Failures** - Insufficient logging and alerting
+10. **A10 - Mishandling of Exceptional Conditions** - Fail-open error handling, unhandled errors
+
+Source: https://top10.owasp.org/2025/
 
 ## Scan Process
 

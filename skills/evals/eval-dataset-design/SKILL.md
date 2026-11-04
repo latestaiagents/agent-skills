@@ -117,7 +117,7 @@ Vary wording: formal, casual, angry, confused.
 Return JSON array.`;
 
 const response = await client.messages.create({
-  model: "claude-opus-4-6",
+  model: JUDGE_MODEL, // a current, strong model ID from config
   max_tokens: 4000,
   messages: [{ role: "user", content: prompt }],
 });

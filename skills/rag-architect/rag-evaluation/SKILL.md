@@ -28,6 +28,10 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard for RAG evalua
 
 ### Installation & Setup
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
+> **RAGAS version note:** the RAGAS API has changed across releases. Current docs (https://docs.ragas.io/en/stable/getstarted/rag_eval/) build an `EvaluationDataset` with `user_input`, `retrieved_contexts`, `response`, and `reference` fields and use class-based metrics such as `Faithfulness()`, `LLMContextRecall()`, and `FactualCorrectness()`, with the judge LLM wrapped via `LangchainLLMWrapper`. The snippets below show the older lowercase-metric style; check the docs for the version you install.
+
 ```python
 pip install ragas langchain_openai
 
@@ -99,7 +103,7 @@ results = evaluate(
         context_precision,
         context_recall
     ],
-    llm=ChatOpenAI(model="gpt-4"),
+    llm=ChatOpenAI(model=CHAT_MODEL),
     embeddings=OpenAIEmbeddings()
 )
 

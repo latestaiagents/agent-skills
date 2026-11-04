@@ -8,7 +8,7 @@ description: |
 
 # Prompt Caching Patterns
 
-Implement effective caching strategies to reduce LLM costs by up to 90%.
+Implement effective caching strategies to reduce LLM cost and latency on repeated context.
 
 ## When to Use
 
@@ -22,7 +22,7 @@ Implement effective caching strategies to reduce LLM costs by up to 90%.
 
 ### 1. Provider-Level Caching (Anthropic)
 
-Anthropic offers built-in prompt caching with 90% cost reduction.
+Anthropic offers built-in prompt caching: cache reads are billed at a fraction of the base input price (see https://platform.claude.com/docs/en/about-claude/pricing), while cache writes cost more than base input.
 
 ```typescript
 import Anthropic from '@anthropic-ai/sdk';
@@ -37,7 +37,7 @@ This can be many thousands of tokens that you want to cache.
 
 async function queryWithCache(userQuestion: string) {
   const response = await client.messages.create({
-    model: 'claude-sonnet-4-6',
+    model: MODEL, // a current model ID from config
     max_tokens: 1024,
     system: [
       {
@@ -59,10 +59,11 @@ async function queryWithCache(userQuestion: string) {
 }
 ```
 
-**Pricing with cache:**
-- Cache write: 25% more than base input price
-- Cache read: 90% less than base input price
-- Break-even: ~2 requests with same cached content
+**Pricing with cache** (multipliers vary by model; confirm on the pricing page):
+- Cache write: priced above base input (the 1-hour TTL costs more than the default 5-minute TTL)
+- Cache read: a small fraction of base input
+- Break-even: typically after one or two cache hits on the same prefix
+- Prefixes shorter than the model's minimum cacheable length are not cached; `cache_read_input_tokens` stays 0
 
 ### 2. Response Caching
 

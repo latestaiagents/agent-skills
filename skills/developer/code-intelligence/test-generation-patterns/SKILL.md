@@ -8,7 +8,7 @@ description: |
 
 # Test Generation Patterns
 
-Generate comprehensive tests with AI assistance following 2026 best practices.
+Generate comprehensive tests with AI assistance following current best practices.
 
 ## When to Use
 
@@ -18,7 +18,7 @@ Generate comprehensive tests with AI assistance following 2026 best practices.
 - Setting up testing patterns for a project
 - Generating edge case tests
 
-## The Testing Pyramid (2026)
+## The Testing Pyramid
 
 ```
         ┌─────────┐

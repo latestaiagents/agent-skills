@@ -7,7 +7,9 @@ description: |
   ObjectInputStream, yaml.load, eval JSON, prototype pollution.
 ---
 
-# Insecure Deserialization (OWASP A08)
+# Insecure Deserialization (OWASP Top 10:2017 A08)
+
+> **OWASP numbering:** "A08" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A08:2025 Software or Data Integrity Failures (which includes CWE-502)**.
 
 **Prevent remote code execution and object injection through safe deserialization practices.**
 

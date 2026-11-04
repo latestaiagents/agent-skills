@@ -18,27 +18,21 @@ Implement robust rate limiting to prevent quota exhaustion and handle API limits
 - Implementing fair usage policies
 - Handling burst traffic
 
-## API Rate Limits (2026)
+## API Rate Limits
 
-### Anthropic Claude
+Rate limits depend on your provider, usage tier, model, and sometimes region, and providers change them. Read the current values from the official pages and from response headers instead of hard-coding them:
 
-| Tier | Requests/min | Tokens/min | Tokens/day |
-|------|-------------|------------|------------|
-| Free | 5 | 20K | 300K |
-| Tier 1 | 50 | 40K | 1M |
-| Tier 2 | 1000 | 80K | 2.5M |
-| Tier 3 | 2000 | 160K | 5M |
-| Tier 4 | 4000 | 400K | 10M |
+| Provider | Official rate-limit docs | Runtime signal |
+|----------|--------------------------|----------------|
+| Anthropic | https://platform.claude.com/docs/en/api/rate-limits | `anthropic-ratelimit-*` response headers, `retry-after` on 429 |
+| OpenAI | https://platform.openai.com/docs/guides/rate-limits | `x-ratelimit-*` response headers |
 
-### OpenAI
+The tables below are an **illustrative shape only** (made-up numbers) showing the dimensions to configure: requests per minute, input/output tokens per minute, per tier.
 
-| Tier | RPM | TPM |
-|------|-----|-----|
-| Free | 3 | 40K |
-| Tier 1 | 500 | 200K |
-| Tier 2 | 5000 | 450K |
-| Tier 3 | 5000 | 800K |
-| Tier 4 | 10000 | 2M |
+| Tier | Requests/min | Input tokens/min | Output tokens/min |
+|------|-------------|------------------|-------------------|
+| Example tier A | 50 | 30K | 8K |
+| Example tier B | 1,000 | 450K | 90K |
 
 ## Rate Limiter Implementation
 

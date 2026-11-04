@@ -7,7 +7,9 @@ description: |
   log analysis, security logging, breach detection.
 ---
 
-# Security Logging & Monitoring (OWASP A10)
+# Security Logging & Monitoring (OWASP Top 10:2017 A10)
+
+> **OWASP numbering:** "A10" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A09:2025 Security Logging and Alerting Failures**.
 
 **Implement comprehensive logging and monitoring to detect and respond to security incidents.**
 

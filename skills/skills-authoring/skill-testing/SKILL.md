@@ -49,6 +49,16 @@ async function validateAll() {
     if (data.description && data.description.length < 50) {
       errors.push(`${file}: description too short (${data.description.length} chars)`);
     }
+    // Agent Skills spec limits
+    if (data.description && data.description.length > 1024) {
+      errors.push(`${file}: description over 1,024 chars (${data.description.length})`);
+    }
+    if (data.name && !/^[a-z0-9-]{1,64}$/.test(data.name)) {
+      errors.push(`${file}: name must be lowercase letters, digits, hyphens, max 64 chars`);
+    }
+    if (data.name && /anthropic|claude/.test(data.name)) {
+      errors.push(`${file}: name contains a reserved word (anthropic, claude)`);
+    }
     // Name must match directory
     const dirName = file.split("/").slice(-2)[0];
     if (data.name && data.name !== dirName) {
@@ -64,7 +74,7 @@ async function validateAll() {
 validateAll();
 ```
 
-Run on every PR. Catches 80% of authoring mistakes.
+Run on every PR. It catches the most common authoring mistakes cheaply.
 
 ## Layer 2: Content Lint
 
@@ -96,7 +106,7 @@ Enforce via CI. Fail on errors; warn on style issues.
 The highest-value and hardest layer. For each skill, maintain a test file:
 
 ```yaml
-# skills/claude-4-6-features/memory-tool/tests.yaml
+# skills/mlops/agent-architect/agent-memory-systems/tests.yaml
 should_activate:
   - "how do I give my agent persistent memory?"
   - "I want Claude to remember user preferences across sessions"
@@ -133,7 +143,7 @@ Should this skill activate for the query: "${query}"?
 Answer only "yes" or "no".`;
 
   const response = await client.messages.create({
-    model: "claude-haiku-4-5",
+    model: SMALL_MODEL, // a fast, low-cost model ID from config
     max_tokens: 10,
     messages: [{ role: "user", content: prompt }],
   });

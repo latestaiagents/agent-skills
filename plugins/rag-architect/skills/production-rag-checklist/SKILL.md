@@ -291,15 +291,16 @@ def estimate_monthly_cost(
 ) -> dict:
     """Estimate monthly RAG costs."""
 
-    # LLM costs (GPT-4)
-    llm_input_cost = 0.03 / 1000  # per token
-    llm_output_cost = 0.06 / 1000
+    # PLACEHOLDER prices: replace with current values from your providers'
+    # pricing pages. These numbers illustrate the arithmetic only.
+    llm_input_cost = 3.00 / 1_000_000   # $ per input token
+    llm_output_cost = 15.00 / 1_000_000  # $ per output token
 
-    # Embedding costs (text-embedding-3-small)
-    embedding_cost = 0.00002 / 1000  # per token
+    # Embedding model price
+    embedding_cost = 0.02 / 1_000_000  # $ per token
 
-    # Vector DB (Pinecone Starter)
-    vector_db_monthly = 70  # USD
+    # Vector DB plan
+    vector_db_monthly = 0  # USD; set from your plan
 
     monthly_queries = queries_per_day * 30
     monthly_embeddings = embedding_calls_per_day * 30

@@ -209,7 +209,7 @@ class ThreeTierMemory:
 ### Manual Checkpoints
 
 ```python
-from langgraph.checkpoint import Checkpoint
+from langgraph.checkpoint.base import Checkpoint
 
 # Get current checkpoint
 checkpoint = app.get_state(config)

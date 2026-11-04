@@ -32,7 +32,8 @@ That's it. `name` and `description`. Nothing else is required by most clients.
 
 ## The `name` Field
 
-- **Kebab-case** — `merge-conflict-surgeon`, not `MergeConflictSurgeon`
+- **Kebab-case** — `merge-conflict-surgeon`, not `MergeConflictSurgeon`. The Agent Skills spec allows only lowercase letters, numbers, and hyphens, maximum 64 characters, no XML tags
+- **No reserved words** — names can't contain `anthropic` or `claude`
 - **Matches directory name** — directory holding the `SKILL.md` must have the same name
 - **Verb-led or role-led**:
   - Action: `resolve-merge-conflict`
@@ -61,11 +62,11 @@ description: |
 
 - Minimum: 2 sentences. Shorter = under-specified; misses activations
 - Sweet spot: 3-5 sentences, ~60-150 words
-- Maximum: don't exceed ~200 words; longer dilutes the signal
+- **Hard limit: 1,024 characters** (Agent Skills spec), non-empty, no XML tags. ~150 words is already close to the limit — count characters, not words
 
 ### Voice
 
-- Second-person or imperative
+- **Third person** ("Resolves merge conflicts…", "Use when…"), per Anthropic's skill authoring guidance: the description is injected into the system prompt, and first/second person ("I can help you…", "You can use this…") can hurt discovery
 - Specific, not abstract: "when user is debugging a null pointer in Java" beats "helps with bugs"
 - Name the tools/frameworks — `tsc`, `Next.js`, `LangGraph` etc. Users and models match on these
 

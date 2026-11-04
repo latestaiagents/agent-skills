@@ -70,7 +70,7 @@ Missing:
 ### Basic Hybrid with LangChain
 
 ```python
-from langchain.retrievers import EnsembleRetriever
+from langchain_classic.retrievers import EnsembleRetriever  # pip install langchain-classic (LangChain 1.x)
 from langchain_community.retrievers import BM25Retriever
 from langchain_community.vectorstores import Chroma
 

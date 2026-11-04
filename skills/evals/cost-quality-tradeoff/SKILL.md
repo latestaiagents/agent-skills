@@ -61,13 +61,13 @@ Always include cache costs — they dominate on cached workloads.
 
 For any feature, try at least:
 
-1. Haiku with concise prompt
-2. Haiku with longer / few-shot prompt
-3. Sonnet with concise prompt
-4. Sonnet with few-shot + structured output
-5. Sonnet with extended thinking
-6. Opus with concise prompt
-7. Opus with extended thinking
+1. Haiku-class model with concise prompt
+2. Haiku-class model with longer / few-shot prompt
+3. Sonnet-class model with concise prompt
+4. Sonnet-class model with few-shot + structured output
+5. Sonnet-class model at a higher effort level
+6. Opus-class model with concise prompt
+7. Opus-class model at a higher effort level
 
 One of these usually sits on the frontier for your workload. Don't assume — measure.
 
@@ -80,7 +80,7 @@ Before jumping to a bigger model, try prompt levers:
 - Chain-of-thought prompting helps reasoning without thinking tokens
 - Better system prompt scoping (what's in vs out) improves accuracy
 
-A better prompt on Haiku can beat a mediocre prompt on Sonnet — and cost 10× less.
+A better prompt on a smaller model can beat a mediocre prompt on a larger one, at a lower per-token price. Check this on your own eval set.
 
 ## Break-Even Analysis
 
@@ -94,7 +94,7 @@ Value per quality point: V (estimated from business metrics)
 Worth it if: Δquality × V > Δcost
 ```
 
-Example: If every 1% quality gain increases user retention revenue by $0.003/request, and upgrading Haiku→Sonnet costs +$0.002/request for +5% quality:
+Example (hypothetical numbers for illustration): if every 1% quality gain increases user retention revenue by $0.003/request, and upgrading Haiku→Sonnet costs +$0.002/request for +5% quality:
 - Value gain: 5 × $0.003 = $0.015
 - Cost: $0.002
 - Net: +$0.013 per request → upgrade.
@@ -104,13 +104,15 @@ Example: If every 1% quality gain increases user retention revenue by $0.003/req
 You don't have to pick one. Route by difficulty:
 
 ```ts
+// Model IDs come from config; pick current IDs from your provider's models page.
+const { SMALL_MODEL, MID_MODEL, LARGE_MODEL } = config.models;
 const difficulty = await classifyDifficulty(query);
-const model = difficulty === "simple" ? "claude-haiku-4-5"
-            : difficulty === "medium" ? "claude-sonnet-4-6"
-            : "claude-opus-4-6";
+const model = difficulty === "simple" ? SMALL_MODEL
+            : difficulty === "medium" ? MID_MODEL
+            : LARGE_MODEL;
 ```
 
-Classification is a cheap Haiku call. Most queries are simple; you save money. Hard queries get the premium treatment.
+Classification is a call to your smallest model. Most queries are simple; you save money. Hard queries get the premium treatment.
 
 Measure: does tiered routing actually improve your cost/quality position? Sometimes classification errors wipe out the gains.
 
@@ -118,7 +120,7 @@ Measure: does tiered routing actually improve your cost/quality position? Someti
 
 Cost-quality isn't enough; latency matters too. Examples where it dominates:
 
-- Chat UX needs first token < 2s → rules out unthinking Opus
+- Chat UX needs a fast first token → rules out configurations whose measured time-to-first-token is too slow
 - Voice agent needs full response < 500ms → forces Haiku
 - Background summarization: latency doesn't matter, optimize cost/quality only
 

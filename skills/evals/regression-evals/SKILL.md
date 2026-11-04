@@ -41,8 +41,8 @@ async function runEvals(model: string, prompt: string, cases: EvalCase[]) {
   return results;
 }
 
-const baseline = await runEvals("claude-sonnet-4-6", oldPrompt, cases);
-const candidate = await runEvals("claude-sonnet-4-6", newPrompt, cases);
+const baseline = await runEvals(MODEL, oldPrompt, cases);
+const candidate = await runEvals(MODEL, newPrompt, cases);
 
 const regressed = compareByStratum(baseline, candidate, { alpha: 0.05 });
 if (regressed.length) throw new Error(`Regressions in: ${regressed.join(", ")}`);
@@ -123,7 +123,7 @@ Store baselines in an artifact store keyed on (prompt version, model, dataset ve
 
 ```
 evals/baselines/
-  prompt-v42_claude-sonnet-4-6_dataset-v3.json
+  prompt-v42_<model-id>_dataset-v3.json
 ```
 
 When you merge a change, UPDATE the baseline. New baseline is the reference for the next candidate.

@@ -64,9 +64,11 @@ description: |
 
 ### 1. Relevance Grader
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
 class RelevanceGrade(BaseModel):
@@ -88,7 +90,7 @@ Grade as:
 Return JSON with grade, confidence (0-1), and brief reasoning."""
 
 def grade_document(question: str, document: str) -> RelevanceGrade:
-    llm = ChatOpenAI(model="gpt-4", temperature=0)
+    llm = ChatOpenAI(model=CHAT_MODEL, temperature=0)
     prompt = ChatPromptTemplate.from_template(GRADER_PROMPT)
     chain = prompt | llm.with_structured_output(RelevanceGrade)
     return chain.invoke({"question": question, "document": document})
@@ -149,7 +151,7 @@ Extracted information:"""
 
 def refine_knowledge(question: str, documents: list) -> str:
     """Extract relevant info from documents."""
-    llm = ChatOpenAI(model="gpt-4", temperature=0)
+    llm = ChatOpenAI(model=CHAT_MODEL, temperature=0)
 
     refined_parts = []
     for doc in documents:
@@ -232,7 +234,7 @@ def web_search_only(state: CRAGState) -> CRAGState:
 
 def generate_answer(state: CRAGState) -> CRAGState:
     """Generate final answer from refined knowledge."""
-    llm = ChatOpenAI(model="gpt-4")
+    llm = ChatOpenAI(model=CHAT_MODEL)
 
     prompt = f"""Answer the question based only on the provided knowledge.
     If the knowledge is insufficient, say so.

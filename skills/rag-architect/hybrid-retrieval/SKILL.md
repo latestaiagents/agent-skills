@@ -12,7 +12,7 @@ description: |
 
 **Combine vector similarity with keyword matching for superior retrieval accuracy.**
 
-## Why Hybrid is Mandatory in 2026
+## Why Hybrid Retrieval
 
 Vector search alone misses:
 - Exact matches (product codes, IDs, names)
@@ -24,7 +24,7 @@ Keyword search alone misses:
 - Context and meaning
 - Paraphrased content
 
-**Hybrid search combines both for 15-25% better recall.**
+**Hybrid search combines both, so each covers the other's misses (exact terms vs. paraphrases). Measure recall on your own queries to confirm the gain.**
 
 ## Core Patterns
 
@@ -69,7 +69,7 @@ def reciprocal_rank_fusion(
 ### Pattern 2: LangChain Ensemble Retriever
 
 ```python
-from langchain.retrievers import EnsembleRetriever
+from langchain_classic.retrievers import EnsembleRetriever  # pip install langchain-classic (LangChain 1.x)
 from langchain_community.retrievers import BM25Retriever
 from langchain_community.vectorstores import Chroma
 

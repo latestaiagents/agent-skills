@@ -18,31 +18,17 @@ Audit, analyze, and optimize your LLM API spending.
 - Setting up cost monitoring
 - Budgeting for AI features
 
-## Token Pricing Reference (2026)
+## Token Pricing Reference
 
-### Anthropic Claude
+Prices change often and differ by model, cache tier, batch mode, and cloud platform. **Never hard-code a price table from memory** — load prices from config that you refresh from the official pages:
 
-| Model | Input (per 1M tokens) | Output (per 1M tokens) |
-|-------|----------------------|------------------------|
-| Claude 3 Opus | $15.00 | $75.00 |
-| Claude 3.5 Sonnet | $3.00 | $15.00 |
-| Claude 3 Haiku | $0.25 | $1.25 |
+| Provider | Official pricing page |
+|----------|-----------------------|
+| Anthropic (Claude API) | https://platform.claude.com/docs/en/about-claude/pricing |
+| OpenAI | https://openai.com/api/pricing/ |
+| Google (Gemini API) | https://ai.google.dev/gemini-api/docs/pricing |
 
-### OpenAI
-
-| Model | Input (per 1M tokens) | Output (per 1M tokens) |
-|-------|----------------------|------------------------|
-| GPT-4 Turbo | $10.00 | $30.00 |
-| GPT-4o | $5.00 | $15.00 |
-| GPT-4o mini | $0.15 | $0.60 |
-| o1 | $15.00 | $60.00 |
-
-### Google
-
-| Model | Input (per 1M tokens) | Output (per 1M tokens) |
-|-------|----------------------|------------------------|
-| Gemini 1.5 Pro | $3.50 | $10.50 |
-| Gemini 1.5 Flash | $0.075 | $0.30 |
+Pricing dimensions to capture per model: base input, output, cache writes (Anthropic has separate 5-minute and 1-hour write prices), cache reads, and batch discounts.
 
 ## Cost Calculation
 
@@ -192,10 +178,11 @@ function generateCostReport(
   const opportunities: string[] = [];
 
   // Check for expensive model usage on simple tasks
-  const haiku = byModel.get('claude-haiku-4-5') || 0;
-  const opus = byModel.get('claude-opus-4-6') || 0;
-  if (opus > haiku * 10) {
-    opportunities.push('Consider using Haiku for simpler tasks - Opus usage is 10x higher');
+  // SMALL_MODEL_ID / LARGE_MODEL_ID: the IDs you actually route to
+  const small = byModel.get(SMALL_MODEL_ID) || 0;
+  const large = byModel.get(LARGE_MODEL_ID) || 0;
+  if (large > small * 10) {
+    opportunities.push('Consider a smaller model for simpler tasks - large-model spend is 10x higher');
   }
 
   // Check for high output token ratio
@@ -249,9 +236,10 @@ function selectCostEffectiveModel(
   complexity: TaskComplexity
 ): string {
   const modelMap = {
-    simple: 'gpt-4o-mini',    // $0.15/$0.60 per 1M
-    medium: 'claude-haiku-4-5', // $0.25/$1.25 per 1M
-    complex: 'claude-sonnet-4-6' // $3/$15 per 1M
+    // Map tiers to current model IDs; check prices on the provider pricing page
+    simple: SMALL_MODEL_ID,
+    medium: MEDIUM_MODEL_ID,
+    complex: LARGE_MODEL_ID
   };
 
   return modelMap[complexity];
@@ -286,7 +274,7 @@ User question: ${question}
 // After: Concise prompt (fewer input tokens)
 const concisePrompt = `Answer concisely: ${question}`;
 
-// Savings: ~80% reduction in input tokens
+// Fewer input tokens per call; measure the quality impact with your evals
 ```
 
 ### 3. Response Length Control
@@ -301,7 +289,7 @@ Respond in under 100 words. Use bullet points.
 
 // Or use max_tokens parameter
 const response = await client.messages.create({
-  model: 'claude-haiku-4-5',
+  model: SMALL_MODEL_ID,
   max_tokens: 500, // Limit output
   messages: [{ role: 'user', content: prompt }]
 });
@@ -312,7 +300,8 @@ const response = await client.messages.create({
 ```typescript
 // Use Anthropic prompt caching
 const response = await client.messages.create({
-  model: 'claude-sonnet-4-6',
+  model: MODEL_ID,
+  max_tokens: 1024,
   messages: [{
     role: 'user',
     content: [
@@ -326,7 +315,8 @@ const response = await client.messages.create({
   }]
 });
 
-// Cached tokens cost 90% less
+// Cache reads are billed at a fraction of base input price; cache writes cost more
+// than base input. Check usage.cache_read_input_tokens to confirm hits.
 ```
 
 ## Alerting

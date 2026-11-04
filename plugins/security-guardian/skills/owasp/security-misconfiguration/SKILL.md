@@ -7,7 +7,9 @@ description: |
   error messages, directory listing, cloud security, S3 bucket, environment variables.
 ---
 
-# Security Misconfiguration (OWASP A06)
+# Security Misconfiguration (OWASP Top 10:2017 A06)
+
+> **OWASP numbering:** "A06" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A02:2025 Security Misconfiguration**.
 
 **Detect and fix insecure default configurations, missing security headers, exposed debug info, and cloud misconfigurations.**
 

@@ -57,9 +57,11 @@ description: |
 
 ### Entity & Relationship Extraction
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 
 EXTRACTION_PROMPT = """Extract entities and relationships from the text.
 
@@ -77,7 +79,7 @@ Return JSON:
 """
 
 def extract_graph_elements(text: str) -> dict:
-    llm = ChatOpenAI(model="gpt-4", temperature=0)
+    llm = ChatOpenAI(model=CHAT_MODEL, temperature=0)
     prompt = ChatPromptTemplate.from_template(EXTRACTION_PROMPT)
     chain = prompt | llm
     result = chain.invoke({"text": text})
@@ -231,8 +233,7 @@ def community_retrieve(query: str, community_summaries: dict) -> list:
 ## LangChain + Neo4j Integration
 
 ```python
-from langchain_community.graphs import Neo4jGraph
-from langchain.chains import GraphCypherQAChain
+from langchain_neo4j import GraphCypherQAChain, Neo4jGraph  # pip install langchain-neo4j
 
 # Connect to Neo4j
 graph = Neo4jGraph(
@@ -243,10 +244,11 @@ graph = Neo4jGraph(
 
 # Natural language to Cypher
 chain = GraphCypherQAChain.from_llm(
-    llm=ChatOpenAI(model="gpt-4"),
+    llm=ChatOpenAI(model=CHAT_MODEL),
     graph=graph,
     verbose=True,
-    return_intermediate_steps=True
+    return_intermediate_steps=True,
+    allow_dangerous_requests=True,  # required opt-in: use a read-only DB user
 )
 
 # Query in natural language

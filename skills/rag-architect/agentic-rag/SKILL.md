@@ -69,6 +69,8 @@ Agentic RAG adds:
 
 ## Pattern 1: Query Decomposition
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
@@ -237,7 +239,7 @@ class MultiSourceRAG:
 
     def __init__(self, sources: dict):
         self.sources = sources  # {"name": retriever}
-        self.router_llm = ChatOpenAI(model="gpt-4")
+        self.router_llm = ChatOpenAI(model=CHAT_MODEL)
 
     async def retrieve(self, query: str) -> dict:
         # 1. Determine which sources to query
@@ -345,8 +347,8 @@ def self_reflective_rag(query: str, retriever, llm, max_iterations: int = 3):
 
 ## Performance Considerations
 
-- **Latency**: 2-5x slower than standard RAG
-- **Cost**: 3-10x more tokens consumed
-- **Quality**: 15-30% better on complex queries
+- **Latency**: multiple LLM and retrieval round-trips, so noticeably slower than single-pass RAG
+- **Cost**: more tokens per query (planning, grading, re-retrieval)
+- **Quality**: can help on multi-hop or ambiguous queries; measure the gain on your own eval set before rolling it out
 
 Use agentic patterns selectively for complex queries, not for everything.

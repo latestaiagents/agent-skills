@@ -69,6 +69,8 @@ Query → Plan → [Retrieve → Analyze → Decide]*n → Synthesize → Answer
 
 ## Implementation with LangGraph
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langgraph.graph import StateGraph, END
 from langchain_openai import ChatOpenAI
@@ -85,7 +87,7 @@ class AgentState(TypedDict):
 # Nodes
 def analyze_query(state: AgentState) -> AgentState:
     """Decompose complex query into sub-questions."""
-    llm = ChatOpenAI(model="gpt-4")
+    llm = ChatOpenAI(model=CHAT_MODEL)
 
     prompt = f"""Analyze this question and break it into sub-questions if needed.
     Question: {state['question']}
@@ -115,7 +117,7 @@ def should_continue(state: AgentState) -> str:
 
 def synthesize_answer(state: AgentState) -> AgentState:
     """Combine all retrieved info into final answer."""
-    llm = ChatOpenAI(model="gpt-4")
+    llm = ChatOpenAI(model=CHAT_MODEL)
 
     context = "\n\n".join([doc.page_content for doc in state["retrieved_docs"]])
 
@@ -157,7 +159,7 @@ result = agent.invoke({"question": "Compare AWS and GCP pricing for ML workloads
 ```python
 def self_rag_node(state: AgentState) -> AgentState:
     """Decide whether retrieval is needed."""
-    llm = ChatOpenAI(model="gpt-4")
+    llm = ChatOpenAI(model=CHAT_MODEL)
 
     prompt = f"""Given this question, do you need to retrieve external information?
     Question: {state['question']}
@@ -207,7 +209,7 @@ tools = [
 ]
 
 # Create agent
-llm = ChatOpenAI(model="gpt-4")
+llm = ChatOpenAI(model=CHAT_MODEL)
 agent = create_openai_tools_agent(llm, tools, prompt)
 executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 
@@ -245,7 +247,7 @@ def adaptive_retrieve(query: str, min_score: float = 0.7) -> list:
 
 def expand_query(query: str) -> list:
     """Generate alternative phrasings."""
-    llm = ChatOpenAI(model="gpt-4")
+    llm = ChatOpenAI(model=CHAT_MODEL)
     prompt = f"Generate 3 alternative phrasings for: {query}"
     response = llm.invoke(prompt)
     return parse_alternatives(response.content)

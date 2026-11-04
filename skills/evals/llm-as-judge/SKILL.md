@@ -44,13 +44,13 @@ Criteria:
 Return JSON: {"accuracy": N, "helpfulness": N, "conciseness": N, "reasoning": "..."}`;
 
 const judgment = await client.messages.create({
-  model: "claude-opus-4-6",
+  model: JUDGE_MODEL, // a current, strong model ID from config
   max_tokens: 500,
   messages: [{ role: "user", content: prompt }],
 });
 ```
 
-Use a **stronger** model as judge than the one you're evaluating. Opus judges Sonnet; Sonnet judges Haiku.
+Use a **stronger** model as judge than the one you're evaluating. For example, judge a smaller model tier with a larger one.
 
 ### 2. Pairwise Comparison
 
@@ -126,7 +126,7 @@ Get judgments as JSON so you can aggregate:
 
 ```ts
 const judgment = await client.messages.create({
-  model: "claude-opus-4-6",
+  model: JUDGE_MODEL, // a current, strong model ID from config
   max_tokens: 500,
   messages: [
     { role: "user", content: judgePrompt },
