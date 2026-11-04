@@ -20,7 +20,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["git", "debugging", "multi-agent", "llmops", "safety", "ai-agents", "complete"],
+      "keywords": [
+        "git",
+        "debugging",
+        "multi-agent",
+        "llmops",
+        "safety",
+        "ai-agents",
+        "complete"
+      ],
       "category": "Complete Suite"
     },
     {
@@ -34,7 +42,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["safety", "guardrails", "essential", "core", "protection"],
+      "keywords": [
+        "safety",
+        "guardrails",
+        "essential",
+        "core",
+        "protection"
+      ],
       "category": "Essential"
     },
     {
@@ -48,7 +62,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["developer", "git", "debugging", "code-review", "testing"],
+      "keywords": [
+        "developer",
+        "git",
+        "debugging",
+        "code-review",
+        "testing"
+      ],
       "category": "Developer Tools"
     },
     {
@@ -62,7 +82,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["architecture", "multi-agent", "llmops", "platform", "advanced"],
+      "keywords": [
+        "architecture",
+        "multi-agent",
+        "llmops",
+        "platform",
+        "advanced"
+      ],
       "category": "Advanced"
     },
     {
@@ -76,7 +102,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["git", "merge", "rebase", "commit", "branch"],
+      "keywords": [
+        "git",
+        "merge",
+        "rebase",
+        "commit",
+        "branch"
+      ],
       "category": "Version Control"
     },
     {
@@ -90,7 +122,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["ai", "code-review", "refactoring", "testing", "debugging"],
+      "keywords": [
+        "ai",
+        "code-review",
+        "refactoring",
+        "testing",
+        "debugging"
+      ],
       "category": "AI Coding"
     },
     {
@@ -104,7 +142,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["debugging", "errors", "logs", "performance", "profiling"],
+      "keywords": [
+        "debugging",
+        "errors",
+        "logs",
+        "performance",
+        "profiling"
+      ],
       "category": "Debugging"
     },
     {
@@ -118,7 +162,12 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["multi-agent", "orchestration", "ai-agents", "architecture"],
+      "keywords": [
+        "multi-agent",
+        "orchestration",
+        "ai-agents",
+        "architecture"
+      ],
       "category": "AI Architecture"
     },
     {
@@ -132,7 +181,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["llmops", "cost", "caching", "rate-limiting", "security", "compliance"],
+      "keywords": [
+        "llmops",
+        "cost",
+        "caching",
+        "rate-limiting",
+        "security",
+        "compliance"
+      ],
       "category": "LLMOps"
     },
     {
@@ -146,7 +202,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["safety", "guardrails", "database", "migrations", "backups"],
+      "keywords": [
+        "safety",
+        "guardrails",
+        "database",
+        "migrations",
+        "backups"
+      ],
       "category": "Safety"
     },
     {
@@ -160,7 +222,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["security", "owasp", "xss", "sql-injection", "authentication", "encryption"],
+      "keywords": [
+        "security",
+        "owasp",
+        "xss",
+        "sql-injection",
+        "authentication",
+        "encryption"
+      ],
       "category": "Security"
     },
     {
@@ -174,7 +243,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["owasp", "security", "injection", "xss", "authentication", "vulnerabilities"],
+      "keywords": [
+        "owasp",
+        "security",
+        "injection",
+        "xss",
+        "authentication",
+        "vulnerabilities"
+      ],
       "category": "Security"
     },
     {
@@ -188,7 +264,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["api-security", "csrf", "jwt", "secrets", "headers", "code-review"],
+      "keywords": [
+        "api-security",
+        "csrf",
+        "jwt",
+        "secrets",
+        "headers",
+        "code-review"
+      ],
       "category": "Security"
     },
     {
@@ -202,7 +285,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["rag", "retrieval", "graphrag", "vector-search", "embeddings", "llm"],
+      "keywords": [
+        "rag",
+        "retrieval",
+        "graphrag",
+        "vector-search",
+        "embeddings",
+        "llm"
+      ],
       "category": "RAG & Retrieval"
     },
     {
@@ -216,7 +306,16 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["devops", "sre", "incident-response", "kubernetes", "observability", "datadog", "pagerduty", "mcp"],
+      "keywords": [
+        "devops",
+        "sre",
+        "incident-response",
+        "kubernetes",
+        "observability",
+        "datadog",
+        "pagerduty",
+        "mcp"
+      ],
       "category": "DevOps & SRE"
     },
     {
@@ -230,7 +329,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["rag", "retrieval", "pinecone", "weaviate", "neo4j", "graphrag", "mcp"],
+      "keywords": [
+        "rag",
+        "retrieval",
+        "pinecone",
+        "weaviate",
+        "neo4j",
+        "graphrag",
+        "mcp"
+      ],
       "category": "AI/ML Engineering"
     },
     {
@@ -244,7 +351,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["security", "owasp", "snyk", "semgrep", "vulnerability", "secrets", "mcp"],
+      "keywords": [
+        "security",
+        "owasp",
+        "snyk",
+        "semgrep",
+        "vulnerability",
+        "secrets",
+        "mcp"
+      ],
       "category": "Security"
     },
     {
@@ -258,7 +373,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["multi-agent", "langgraph", "langsmith", "orchestration", "human-in-loop", "mcp"],
+      "keywords": [
+        "multi-agent",
+        "langgraph",
+        "langsmith",
+        "orchestration",
+        "human-in-loop",
+        "mcp"
+      ],
       "category": "AI/ML Engineering"
     },
     {
@@ -272,7 +394,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["git", "debugging", "github", "jira", "sentry", "code-review", "mcp"],
+      "keywords": [
+        "git",
+        "debugging",
+        "github",
+        "jira",
+        "sentry",
+        "code-review",
+        "mcp"
+      ],
       "category": "Developer Tools"
     },
     {
@@ -286,7 +416,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["hr", "recruiting", "hiring", "performance-review", "onboarding", "greenhouse", "mcp"],
+      "keywords": [
+        "hr",
+        "recruiting",
+        "hiring",
+        "performance-review",
+        "onboarding",
+        "greenhouse",
+        "mcp"
+      ],
       "category": "Human Resources"
     },
     {
@@ -300,13 +438,21 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["mcp", "model-context-protocol", "mcp-server", "mcp-client", "oauth", "tools", "integration"],
+      "keywords": [
+        "mcp",
+        "model-context-protocol",
+        "mcp-server",
+        "mcp-client",
+        "oauth",
+        "tools",
+        "integration"
+      ],
       "category": "AI Integration"
     },
     {
-      "name": "claude-4-6-features",
-      "source": "./skills/claude-4-6-features",
-      "description": "Master Claude 4.6 capabilities: 1M context, extended thinking, memory tool, code execution, prompt caching TTLs, computer use. 6 skills for the newest model features.",
+      "name": "messages-api-features",
+      "source": "./skills/messages-api-features",
+      "description": "Use Claude API platform features correctly: thinking and effort, prompt caching, long context and context management, memory tool, code execution, web search and fetch, and computer use. Version-neutral guidance with links to the official docs. 7 skills.",
       "version": "1.0.0",
       "author": {
         "name": "latestaiagents"
@@ -314,8 +460,18 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["claude", "claude-4-6", "extended-thinking", "memory-tool", "prompt-caching", "computer-use", "long-context"],
-      "category": "AI Models"
+      "keywords": [
+        "claude-api",
+        "thinking",
+        "effort",
+        "prompt-caching",
+        "memory-tool",
+        "code-execution",
+        "web-search",
+        "computer-use",
+        "long-context"
+      ],
+      "category": "AI Platform"
     },
     {
       "name": "claude-agent-sdk",
@@ -328,7 +484,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["claude-agent-sdk", "managed-agents", "sub-agents", "sessions", "streaming", "agent-framework"],
+      "keywords": [
+        "claude-agent-sdk",
+        "managed-agents",
+        "sub-agents",
+        "sessions",
+        "streaming",
+        "agent-framework"
+      ],
       "category": "AI Architecture"
     },
     {
@@ -342,7 +505,13 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["skills", "skill-authoring", "skill-activation", "skill-testing", "skill-design"],
+      "keywords": [
+        "skills",
+        "skill-authoring",
+        "skill-activation",
+        "skill-testing",
+        "skill-design"
+      ],
       "category": "Meta"
     },
     {
@@ -356,7 +525,14 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["evals", "llm-judge", "regression-testing", "golden-set", "benchmark", "cost-quality"],
+      "keywords": [
+        "evals",
+        "llm-judge",
+        "regression-testing",
+        "golden-set",
+        "benchmark",
+        "cost-quality"
+      ],
       "category": "Quality Assurance"
     },
     {
@@ -370,7 +546,15 @@
       "homepage": "https://github.com/latestaiagents/agent-skills",
       "repository": "https://github.com/latestaiagents/agent-skills",
       "license": "MIT",
-      "keywords": ["qa", "testing", "playwright", "testrail", "browserstack", "automation", "mcp"],
+      "keywords": [
+        "qa",
+        "testing",
+        "playwright",
+        "testrail",
+        "browserstack",
+        "automation",
+        "mcp"
+      ],
       "category": "Quality Assurance"
     }
   ]
