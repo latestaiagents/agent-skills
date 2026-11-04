@@ -584,6 +584,36 @@
       "skills": [
         "./"
       ]
+    },
+    {
+      "name": "growth-seo",
+      "source": "./skills/growth-seo",
+      "description": "Technical SEO and AI search visibility without guesswork: technical SEO audit, AI crawler access by purpose (training, search, user fetch), an honest llms.txt assessment, programmatic SEO guardrails against Google spam policies, and a Product Hunt / Show HN launch checklist. 4 skills.",
+      "version": "2.0.0",
+      "author": {
+        "name": "latestaiagents"
+      },
+      "homepage": "https://github.com/latestaiagents/agent-skills",
+      "repository": "https://github.com/latestaiagents/agent-skills",
+      "license": "MIT",
+      "keywords": [
+        "seo",
+        "technical-seo",
+        "ai-search",
+        "robots-txt",
+        "ai-crawlers",
+        "llms-txt",
+        "programmatic-seo",
+        "core-web-vitals",
+        "structured-data",
+        "product-hunt",
+        "show-hn",
+        "launch"
+      ],
+      "category": "Growth & SEO",
+      "skills": [
+        "./"
+      ]
     }
   ]
 }
