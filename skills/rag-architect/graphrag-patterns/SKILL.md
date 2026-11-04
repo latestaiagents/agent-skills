@@ -58,6 +58,8 @@ description: |
 
 ## Pattern 1: Entity Extraction → Knowledge Graph
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
@@ -159,8 +161,7 @@ def query_with_graph(index, query: str):
 ## Pattern 3: Text-to-Cypher for Direct Graph Queries
 
 ```python
-from langchain_community.graphs import Neo4jGraph
-from langchain.chains import GraphCypherQAChain
+from langchain_neo4j import GraphCypherQAChain, Neo4jGraph  # pip install langchain-neo4j
 
 def create_text_to_cypher_chain():
     """Create a chain that converts natural language to Cypher queries."""
@@ -177,11 +178,12 @@ def create_text_to_cypher_chain():
 
     # Create chain
     chain = GraphCypherQAChain.from_llm(
-        llm=ChatOpenAI(model="gpt-4", temperature=0),
+        llm=ChatOpenAI(model=CHAT_MODEL, temperature=0),
         graph=graph,
         verbose=True,
         validate_cypher=True,  # Validate before executing
-        return_intermediate_steps=True
+        return_intermediate_steps=True,
+        allow_dangerous_requests=True,  # required opt-in: use a read-only DB user
     )
 
     return chain
@@ -254,7 +256,7 @@ await run_indexing(
     input_dir="./documents",
     output_dir="./index",
     config={
-        "llm": {"model": "gpt-4"},
+        "llm": {"model": CHAT_MODEL},
         "embeddings": {"model": "text-embedding-3-small"},
         "chunks": {"size": 300, "overlap": 100},
         "community_detection": {

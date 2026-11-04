@@ -38,16 +38,7 @@ npx skills add latestaiagents/agent-skills/plugins/hr-people-ops
 
 ## MCP Tool Integrations
 
-Optional connections to HR systems:
-
-| Tool | What It Enables |
-|------|-----------------|
-| **Greenhouse** | ATS integration, candidate management |
-| **Lever** | Recruiting workflows |
-| **Workday** | HCM, employee data |
-| **BambooHR** | Employee records, time-off |
-| **Slack** | Employee communications |
-| **Google Calendar** | Interview scheduling |
+This plugin ships no preconfigured MCP servers: we could not verify official MCP servers for the services its skills discuss. The skills and commands work without MCP. To connect your own tools, add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -143,14 +134,12 @@ Uses established frameworks:
 
 ## Security & Trust
 
-This plugin includes MCP server configurations for HR systems. Before enabling:
+If you add MCP servers:
 
 - **Review credentials**: Only connect systems you trust
 - **Principle of least privilege**: Use read-only access where possible
 - **Data privacy**: Be mindful of employee PII
 - **Audit MCP servers**: Review `.mcp.json` before copying
-
-All MCP integrations are marked `optional: true`.
 
 ## Contributing
 

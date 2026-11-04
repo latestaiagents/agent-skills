@@ -153,6 +153,15 @@ class FallbackChain {
 ## Multi-Provider Setup
 
 ```typescript
+// Model IDs come from config. Set each to a current ID from the provider's
+// models page; IDs are retired over time, so don't hard-code them in logic.
+const MODELS = {
+  anthropicMain: process.env.ANTHROPIC_MAIN_MODEL!,
+  anthropicSmall: process.env.ANTHROPIC_SMALL_MODEL!,
+  openaiMain: process.env.OPENAI_MAIN_MODEL!,
+  openaiSmall: process.env.OPENAI_SMALL_MODEL!,
+};
+
 const fallbackChain = new FallbackChain({
   maxRetries: 3,
   retryDelayMs: 1000,
@@ -160,37 +169,37 @@ const fallbackChain = new FallbackChain({
   circuitBreakerResetMs: 60000
 });
 
-// Primary: Claude Sonnet
+// Primary: main Claude model
 fallbackChain.addProvider({
   name: 'anthropic-sonnet',
-  model: 'claude-sonnet-4-6',
+  model: MODELS.anthropicMain,
   client: new AnthropicClient(process.env.ANTHROPIC_API_KEY!),
   priority: 1,
   healthCheck: () => anthropicHealthCheck()
 });
 
-// Fallback 1: GPT-4o
+// Fallback 1: main OpenAI model
 fallbackChain.addProvider({
-  name: 'openai-gpt4o',
-  model: 'gpt-4o',
+  name: 'openai-main',
+  model: MODELS.openaiMain,
   client: new OpenAIClient(process.env.OPENAI_API_KEY!),
   priority: 2,
   healthCheck: () => openaiHealthCheck()
 });
 
-// Fallback 2: Claude Haiku (cheaper, faster)
+// Fallback 2: smaller Claude model (cheaper, faster)
 fallbackChain.addProvider({
-  name: 'anthropic-haiku',
-  model: 'claude-haiku-4-5',
+  name: 'anthropic-small',
+  model: MODELS.anthropicSmall,
   client: new AnthropicClient(process.env.ANTHROPIC_API_KEY!),
   priority: 3,
   healthCheck: () => anthropicHealthCheck()
 });
 
-// Fallback 3: GPT-4o-mini (cheapest)
+// Fallback 3: smaller OpenAI model
 fallbackChain.addProvider({
-  name: 'openai-gpt4o-mini',
-  model: 'gpt-4o-mini',
+  name: 'openai-small',
+  model: MODELS.openaiSmall,
   client: new OpenAIClient(process.env.OPENAI_API_KEY!),
   priority: 4,
   healthCheck: () => openaiHealthCheck()
@@ -210,10 +219,11 @@ interface DegradationLevel {
 }
 
 const degradationLevels: DegradationLevel[] = [
-  { level: 0, model: 'claude-opus-4-6', maxTokens: 4000, features: ['full', 'reasoning', 'creativity'] },
-  { level: 1, model: 'claude-sonnet-4-6', maxTokens: 2000, features: ['full', 'reasoning'] },
-  { level: 2, model: 'claude-haiku-4-5', maxTokens: 1000, features: ['basic'] },
-  { level: 3, model: 'gpt-4o-mini', maxTokens: 500, features: ['minimal'] },
+  // Model IDs from config (see MODELS above); LARGE_MODEL_ID is your top tier
+  { level: 0, model: LARGE_MODEL_ID, maxTokens: 4000, features: ['full', 'reasoning', 'creativity'] },
+  { level: 1, model: MODELS.anthropicMain, maxTokens: 2000, features: ['full', 'reasoning'] },
+  { level: 2, model: MODELS.anthropicSmall, maxTokens: 1000, features: ['basic'] },
+  { level: 3, model: MODELS.openaiSmall, maxTokens: 500, features: ['minimal'] },
 ];
 
 class GracefulDegrader {

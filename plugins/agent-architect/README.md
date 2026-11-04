@@ -57,15 +57,7 @@ npx skills add latestaiagents/agent-skills/plugins/agent-architect
 
 ## MCP Tool Integrations
 
-Optional connections for agent development:
-
-| Tool | What It Enables |
-|------|-----------------|
-| **LangSmith** | Agent tracing, debugging, evaluation |
-| **Redis** | State and memory persistence |
-| **PostgreSQL** | Durable checkpointing |
-| **OpenAI** | LLM calls for agents |
-| **Slack** | Human-in-the-loop notifications |
+This plugin ships no preconfigured MCP servers: we could not verify official MCP servers for the services its skills discuss. The skills and commands work without MCP. To connect your own tools, add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -150,13 +142,11 @@ Mesh (P2P):
 
 ## Security & Trust
 
-This plugin includes MCP server configurations. Before enabling:
+If you add MCP servers:
 
 - **Review credentials**: Only add API keys for services you trust
 - **Principle of least privilege**: Use scoped API keys
 - **Audit MCP servers**: Review `.mcp.json` before copying
-
-All MCP integrations are marked `optional: true`.
 
 ## Contributing
 

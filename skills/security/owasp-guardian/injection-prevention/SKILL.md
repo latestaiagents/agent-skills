@@ -7,7 +7,9 @@ description: |
   command execution, shell command, exec, eval, system call, parameterized query.
 ---
 
-# Injection Prevention (OWASP A01)
+# Injection Prevention (OWASP Top 10:2017 A01)
+
+> **OWASP numbering:** "A01" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A05:2025 Injection**.
 
 **Prevent SQL, NoSQL, Command, and other injection attacks by validating and sanitizing all user input.**
 

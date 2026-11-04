@@ -8,7 +8,9 @@ description: |
 
 # MCP Auth — OAuth 2.1
 
-**Remote MCP servers use OAuth 2.1 + PKCE with Dynamic Client Registration. Any spec-compliant MCP client — Claude Desktop, Claude Code, Cursor, ChatGPT Apps — can authenticate users without hardcoded client IDs.**
+**Remote MCP servers use OAuth 2.1 + PKCE. Spec-compliant MCP clients discover your authorization server, obtain a client ID without manual setup, and authenticate users in a browser.**
+
+> **Spec status:** check the current authorization spec at https://modelcontextprotocol.io/specification/latest/basic/authorization before building. In current revisions, servers **MUST** publish OAuth Protected Resource Metadata (RFC 9728), clients **MUST** send the `resource` parameter (RFC 8707), clients and authorization servers **SHOULD** support **Client ID Metadata Documents** for registration, and **Dynamic Client Registration (RFC 7591) is deprecated**, kept for backwards compatibility. The DCR example below still works with clients that use it; add CIMD support for new servers.
 
 ## When to Use
 
@@ -17,16 +19,16 @@ description: |
 - Debugging "401 Unauthorized" or "failed to authenticate" in an MCP client
 - Adding scope-based permission to an MCP server
 
-## The Flow (RFC 8414 + RFC 7591 + PKCE)
+## The Flow (RFC 9728 + RFC 8414 + PKCE)
 
-1. Client connects to MCP server → server returns `401` with `WWW-Authenticate` pointing to the authorization server metadata URL
-2. Client fetches `/.well-known/oauth-authorization-server` → gets `authorization_endpoint`, `token_endpoint`, `registration_endpoint`
-3. Client POSTs to `registration_endpoint` (RFC 7591) → receives a `client_id` dynamically
+1. Client connects to MCP server → server returns `401` with `WWW-Authenticate: Bearer resource_metadata="…"` pointing to its Protected Resource Metadata
+2. Client fetches that metadata → learns the authorization server, then fetches `/.well-known/oauth-authorization-server` (or OpenID discovery) → gets `authorization_endpoint`, `token_endpoint`, and optionally `registration_endpoint`
+3. Client obtains a `client_id`: a Client ID Metadata Document URL (preferred), a pre-registered ID, or Dynamic Client Registration (deprecated fallback)
 4. Client opens browser to `authorization_endpoint` with PKCE challenge → user approves
 5. Client exchanges code at `token_endpoint` → receives access + refresh tokens
 6. Client retries MCP request with `Authorization: Bearer <token>`
 
-No pre-shared client ID. No manual app registration. The user just clicks "Allow" in a browser.
+No manual app registration for the user. They just click "Allow" in a browser.
 
 ## Server-Side Requirements
 
@@ -66,7 +68,7 @@ app.use("/mcp", (req, res, next) => {
 });
 ```
 
-### 3. Dynamic Client Registration (RFC 7591)
+### 3. Dynamic Client Registration (RFC 7591, deprecated in current spec revisions; keep for older clients)
 
 ```ts
 app.post("/oauth/register", async (req, res) => {
@@ -145,12 +147,12 @@ server.tool("create_issue", "...", schema, async (args, { authInfo }) => {
 
 ## Client-Side (Reference Only)
 
-Claude Desktop, Claude Code, and the Claude Agent SDK handle all of this automatically when you specify an `url` server without `headers`:
+MCP clients that implement the authorization spec (Claude Code and Claude Desktop among them) handle the OAuth flow when you configure a remote server without static `headers`:
 
 ```json
 {
   "mcpServers": {
-    "linear": { "url": "https://mcp.linear.app/sse" }
+    "linear": { "type": "http", "url": "https://mcp.linear.app/mcp" }
   }
 }
 ```
@@ -168,6 +170,6 @@ Claude Desktop, Claude Code, and the Claude Agent SDK handle all of this automat
 1. Always require PKCE S256 — reject `plain` and missing challenges
 2. Rotate refresh tokens on every use; revoke entire chain on reuse detection
 3. Bind tokens to the client_id that issued them — block cross-client token use
-4. Expose a `/.well-known/oauth-protected-resource` metadata doc per MCP 2025 spec
+4. Expose a `/.well-known/oauth-protected-resource` metadata doc (required by the MCP authorization spec) and validate that tokens were issued for your server (audience / `resource`)
 5. Log every token issuance with user, client, scope, IP for audit
 6. Never log tokens themselves; log JTI (JWT ID) instead

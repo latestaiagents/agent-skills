@@ -1,7 +1,7 @@
 {
   "name": "latestaiagents",
-  "description": "39 professional skills + 10 slash commands for AI coding agents — Git workflows, debugging, multi-agent architecture, LLMOps, and safety guardrails.",
-  "version": "1.0.0",
+  "description": "Every skill pack in latestaiagents/agent-skills plus 10 slash commands: safety guardrails, Git, debugging, code intelligence, multi-agent architecture, LLMOps, RAG, security, MCP, Claude API features, Agent SDK, skills authoring, evals, design, SEO, and video.",
+  "version": "2.0.0",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
@@ -17,5 +17,24 @@
     "safety",
     "ai-agents",
     "developer-tools"
+  ],
+  "skills": [
+    "./skills/claude-agent-sdk",
+    "./skills/design-taste",
+    "./skills/developer/code-intelligence",
+    "./skills/developer/debug-detective",
+    "./skills/developer/git-mastery",
+    "./skills/evals",
+    "./skills/growth-seo",
+    "./skills/mcp-mastery",
+    "./skills/messages-api-features",
+    "./skills/mlops/agent-architect",
+    "./skills/mlops/llmops-guardian",
+    "./skills/rag-architect",
+    "./skills/safety/ai-safety-guardrails",
+    "./skills/security/common-security",
+    "./skills/security/owasp-guardian",
+    "./skills/skills-authoring",
+    "./skills/video-motion"
   ]
 }

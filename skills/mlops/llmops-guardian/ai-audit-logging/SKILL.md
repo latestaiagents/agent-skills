@@ -18,7 +18,7 @@ Implement compliance-ready audit trails for AI system decisions and outputs.
 - Investigating incidents involving AI
 - Demonstrating AI governance
 
-## Regulatory Context (2026)
+## Regulatory Context
 
 ### EU AI Act Requirements
 
@@ -28,7 +28,8 @@ Implement compliance-ready audit trails for AI system decisions and outputs.
   - Logging of events throughout lifecycle
   - Logs must be kept for appropriate period
 
-- **Effective August 2026** with fines up to 7% of global revenue
+- **Timing**: the AI Act (Regulation (EU) 2024/1689) applies in phases, and the high-risk dates have been amended since adoption (the 2026 "Digital Omnibus" on AI deferred them). Check the current dates on the official sources before planning: https://eur-lex.europa.eu/eli/reg/2024/1689/oj and https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+- **Penalties** (Article 99) are tiered: the highest tier (up to €35M or 7% of worldwide annual turnover) is for prohibited practices; most high-risk obligation breaches fall in a lower tier (up to €15M or 3%). This is not legal advice
 
 ### SOC2 AI Considerations
 

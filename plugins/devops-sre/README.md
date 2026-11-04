@@ -55,41 +55,15 @@ cd agent-skills && /plugin install ./plugins/devops-sre
 
 ## MCP Tool Integrations
 
-This plugin includes optional MCP (Model Context Protocol) connections for:
+The plugin's `.mcp.json` declares these vendor-operated MCP servers. Claude Code starts a plugin's MCP servers when the plugin is enabled; remote servers ask you to sign in (OAuth) the first time you use them. Turn off any you don't need with `/mcp`.
 
-| Tool | What It Enables |
-|------|-----------------|
-| **Datadog** | Query metrics, check monitors, view dashboards |
-| **PagerDuty** | Manage incidents, acknowledge alerts, view schedules |
-| **AWS CloudWatch** | Query logs, metrics, and alarms |
-| **Kubernetes** | Execute kubectl commands, manage clusters |
-| **GitHub** | Create issues, manage PRs, view workflows |
-| **Slack** | Post incident updates, notify channels |
-| **Prometheus** | Query metrics directly |
-| **Terraform** | Plan and apply infrastructure changes |
+| Service | Endpoint | Source |
+|---------|----------|--------|
+| **Datadog** | https://mcp.datadoghq.com/api/unstable/mcp-server/mcp (US1; set `DATADOG_MCP_URL` for other sites) | Datadog-hosted server |
+| **PagerDuty** | https://mcp.pagerduty.com/mcp (set `PAGERDUTY_MCP_URL` for EU accounts) | PagerDuty-hosted server |
+| **GitHub** | https://api.githubcopilot.com/mcp/ | GitHub-hosted server (github/github-mcp-server) |
 
-### Setting Up MCP Tools
-
-1. Copy the MCP configuration:
-```bash
-cp .mcp.json ~/.claude/.mcp.json
-```
-
-2. Add your credentials to each tool you want to use:
-```json
-{
-  "datadog": {
-    "command": "npx",
-    "args": ["-y", "@anthropic/mcp-datadog"],
-    "env": {
-      "DD_API_KEY": "your-api-key",
-      "DD_APP_KEY": "your-app-key"
-    }
-  }
-}
-```
-
-3. Restart Claude Code to load the tools.
+Other tools mentioned in the skills (for example ticketing, cloud, or vector-database tools without an official MCP server listed here) are not preconfigured. Add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -171,7 +145,7 @@ This plugin includes MCP server configurations for external tool integrations. B
 - **Audit MCP servers**: Review `.mcp.json` before copying to your config
 - **Environment variables**: Never commit actual credentials to version control
 
-All MCP integrations are marked `optional: true` - the plugin works without them.
+Plugin MCP servers start when the plugin is enabled; disable any you don't use with `/mcp`.
 
 ## Contributing
 

@@ -7,7 +7,9 @@ description: |
   remember me, forgot password, password reset, MFA, 2FA.
 ---
 
-# Broken Authentication Detector (OWASP A02)
+# Broken Authentication Detector (OWASP Top 10:2017 A02)
+
+> **OWASP numbering:** "A02" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A07:2025 Authentication Failures**.
 
 **Identify and fix authentication vulnerabilities including weak passwords, session hijacking, and credential stuffing.**
 

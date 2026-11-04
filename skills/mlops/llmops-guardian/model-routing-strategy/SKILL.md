@@ -18,29 +18,17 @@ Dynamically select the optimal model for each task to balance quality, cost, and
 - Implementing fallback strategies
 - A/B testing model performance
 
-## Model Comparison Matrix
+## Model Tiers
 
-### Capability vs Cost
+Providers ship new models and retire old ones often, so route by **tier** in code and map tiers to concrete model IDs in config.
 
-| Capability | Best Models | Cost Tier |
-|------------|-------------|-----------|
-| Complex reasoning | Claude Opus, o1 | $$$ |
-| General tasks | Claude Sonnet, GPT-4o | $$ |
-| Simple tasks | Claude Haiku, GPT-4o-mini | $ |
-| Code generation | Claude Sonnet, GPT-4o | $$ |
-| Creative writing | Claude Opus, GPT-4 | $$$ |
-| Extraction/Classification | Claude Haiku, GPT-4o-mini | $ |
+| Tier | Typical use | Relative cost |
+|------|-------------|---------------|
+| Large / most capable | Complex reasoning, long-horizon agent work, hard code changes | $$$ |
+| Medium / balanced | General tasks, most code generation, chat | $$ |
+| Small / fast | Extraction, classification, routing, short summaries | $ |
 
-### Latency Comparison
-
-| Model | Typical Latency (TTFB) |
-|-------|------------------------|
-| Claude Haiku | 200-400ms |
-| Claude Sonnet | 400-800ms |
-| Claude Opus | 800-1500ms |
-| GPT-4o-mini | 200-400ms |
-| GPT-4o | 400-700ms |
-| GPT-4 Turbo | 500-1000ms |
+Which model belongs in which tier for *your* workload is an empirical question: measure quality with your own evals (see the `cost-quality-tradeoff` skill) and latency with your own production telemetry. Look up current model IDs and prices on each provider's models and pricing pages (Anthropic: https://platform.claude.com/docs/en/about-claude/models/overview).
 
 ## Routing Strategies
 
@@ -99,9 +87,11 @@ function assessComplexity(task: Task): Complexity {
 
 function selectModel(complexity: Complexity): string {
   const modelMap = {
-    simple: 'claude-haiku-4-5',     // $0.25/$1.25 per 1M
-    medium: 'claude-sonnet-4-6',  // $3/$15 per 1M
-    complex: 'claude-opus-4-6'      // $15/$75 per 1M
+    // Map tiers to current model IDs from config; prices change, so look them
+    // up on the provider pricing page instead of hard-coding them here.
+    simple: SMALL_MODEL_ID,
+    medium: MEDIUM_MODEL_ID,
+    complex: LARGE_MODEL_ID
   };
 
   return modelMap[complexity];
@@ -120,12 +110,14 @@ interface ModelOption {
   avgLatencyMs: number;
 }
 
+// PLACEHOLDER values. Load prices from the provider pricing pages, qualityScore
+// from YOUR eval suite on YOUR tasks, and avgLatencyMs from your own production
+// measurements. Do not copy published leaderboard numbers into routing logic.
 const models: ModelOption[] = [
-  { name: 'claude-opus-4-6', provider: 'anthropic', inputCostPer1K: 0.015, outputCostPer1K: 0.075, qualityScore: 0.98, avgLatencyMs: 1200 },
-  { name: 'claude-sonnet-4-6', provider: 'anthropic', inputCostPer1K: 0.003, outputCostPer1K: 0.015, qualityScore: 0.95, avgLatencyMs: 600 },
-  { name: 'claude-haiku-4-5', provider: 'anthropic', inputCostPer1K: 0.00025, outputCostPer1K: 0.00125, qualityScore: 0.85, avgLatencyMs: 300 },
-  { name: 'gpt-4o', provider: 'openai', inputCostPer1K: 0.005, outputCostPer1K: 0.015, qualityScore: 0.94, avgLatencyMs: 550 },
-  { name: 'gpt-4o-mini', provider: 'openai', inputCostPer1K: 0.00015, outputCostPer1K: 0.0006, qualityScore: 0.82, avgLatencyMs: 300 },
+  { name: LARGE_MODEL_ID,  provider: 'anthropic', inputCostPer1K: 0.005, outputCostPer1K: 0.025, qualityScore: 0.95, avgLatencyMs: 1200 },
+  { name: MEDIUM_MODEL_ID, provider: 'anthropic', inputCostPer1K: 0.003, outputCostPer1K: 0.015, qualityScore: 0.9,  avgLatencyMs: 600 },
+  { name: SMALL_MODEL_ID,  provider: 'anthropic', inputCostPer1K: 0.001, outputCostPer1K: 0.005, qualityScore: 0.8,  avgLatencyMs: 300 },
+  { name: ALT_PROVIDER_MODEL_ID, provider: 'openai', inputCostPer1K: 0.002, outputCostPer1K: 0.008, qualityScore: 0.85, avgLatencyMs: 500 },
 ];
 
 function selectWithinBudget(
@@ -159,10 +151,10 @@ function selectForLatency(
 }
 
 // For real-time applications
-const realtimeModel = selectForLatency(500, 0.8); // Haiku or GPT-4o-mini
+const realtimeModel = selectForLatency(500, 0.8); // your fastest tier that meets the quality bar
 
 // For batch processing
-const batchModel = selectForLatency(2000, 0.95); // Sonnet or Opus
+const batchModel = selectForLatency(2000, 0.95); // a higher-quality tier
 ```
 
 ### Strategy 4: Task-Type Routing
@@ -171,12 +163,13 @@ const batchModel = selectForLatency(2000, 0.95); // Sonnet or Opus
 type TaskType = 'code' | 'creative' | 'analysis' | 'extraction' | 'chat' | 'classification';
 
 const taskModelMap: Record<TaskType, string[]> = {
-  code: ['claude-sonnet-4-6', 'gpt-4o', 'claude-opus-4-6'],
-  creative: ['claude-opus-4-6', 'gpt-4', 'claude-sonnet-4-6'],
-  analysis: ['claude-opus-4-6', 'o1', 'claude-sonnet-4-6'],
-  extraction: ['claude-haiku-4-5', 'gpt-4o-mini', 'claude-sonnet-4-6'],
-  chat: ['claude-sonnet-4-6', 'gpt-4o', 'claude-haiku-4-5'],
-  classification: ['claude-haiku-4-5', 'gpt-4o-mini', 'claude-sonnet-4-6']
+  // Ordered [high budget, medium budget, low budget]; validate with your evals
+  code: [LARGE_MODEL_ID, MEDIUM_MODEL_ID, SMALL_MODEL_ID],
+  creative: [LARGE_MODEL_ID, MEDIUM_MODEL_ID, SMALL_MODEL_ID],
+  analysis: [LARGE_MODEL_ID, MEDIUM_MODEL_ID, SMALL_MODEL_ID],
+  extraction: [MEDIUM_MODEL_ID, SMALL_MODEL_ID, SMALL_MODEL_ID],
+  chat: [MEDIUM_MODEL_ID, SMALL_MODEL_ID, SMALL_MODEL_ID],
+  classification: [MEDIUM_MODEL_ID, SMALL_MODEL_ID, SMALL_MODEL_ID]
 };
 
 function selectForTaskType(taskType: TaskType, budget: 'low' | 'medium' | 'high'): string {
@@ -201,13 +194,13 @@ interface FallbackChain {
 
 const chains: Record<string, FallbackChain> = {
   highQuality: {
-    primary: 'claude-opus-4-6',
-    fallbacks: ['claude-sonnet-4-6', 'gpt-4o', 'claude-haiku-4-5'],
+    primary: LARGE_MODEL_ID,
+    fallbacks: [MEDIUM_MODEL_ID, ALT_PROVIDER_MODEL_ID, SMALL_MODEL_ID],
     retryConfig: { maxRetries: 3, backoffMs: 1000 }
   },
   costEffective: {
-    primary: 'claude-haiku-4-5',
-    fallbacks: ['gpt-4o-mini', 'claude-sonnet-4-6'],
+    primary: SMALL_MODEL_ID,
+    fallbacks: [ALT_PROVIDER_MODEL_ID, MEDIUM_MODEL_ID],
     retryConfig: { maxRetries: 2, backoffMs: 500 }
   }
 };

@@ -44,6 +44,8 @@ LangGraph is the standard for building stateful, multi-step agent applications:
 
 ## Pattern 1: Basic State Graph
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
 ```python
 from langgraph.graph import StateGraph, END
 from typing import TypedDict, Annotated
@@ -154,7 +156,7 @@ app = workflow.compile()
 ```python
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent  # LangChain 1.x; replaces langgraph.prebuilt.create_react_agent
 
 # Define tools
 @tool
@@ -167,11 +169,11 @@ def calculator(expression: str) -> str:
     """Evaluate a math expression."""
     return str(eval(expression))
 
-# Create ReAct agent (prebuilt)
-llm = ChatOpenAI(model="gpt-4")
+# Create a tool-calling agent (prebuilt loop)
+llm = ChatOpenAI(model=CHAT_MODEL)
 tools = [search, calculator]
 
-agent = create_react_agent(llm, tools)
+agent = create_agent(llm, tools)
 
 # Run
 result = agent.invoke({

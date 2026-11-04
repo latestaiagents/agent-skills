@@ -1,7 +1,7 @@
 {
   "name": "qa-testing",
-  "version": "1.0.0",
-  "description": "Complete QA and testing toolkit: test strategy, automation patterns, API testing, performance testing, test case design, and bug management for quality engineering.",
+  "version": "2.0.0",
+  "description": "QA/Testing plugin: test strategy, test writing, Playwright automation, API and performance testing. 6 skills + 3 commands. MCP servers: BrowserStack, Atlassian, GitHub (each needs your own account).",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
@@ -21,8 +21,12 @@
     "quality-assurance",
     "e2e-testing"
   ],
-  "category": "Quality Assurance",
-  "skills": "./skills",
-  "commands": "./commands",
-  "mcp": "./.mcp.json"
+  "skills": [
+    "./skills/api-testing",
+    "./skills/automation",
+    "./skills/performance",
+    "./skills/test-strategy",
+    "./skills/test-writing"
+  ],
+  "commands": "./commands"
 }

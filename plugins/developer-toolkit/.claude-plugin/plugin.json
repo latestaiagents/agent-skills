@@ -1,7 +1,7 @@
 {
   "name": "developer-toolkit",
-  "version": "1.0.0",
-  "description": "Complete developer productivity toolkit: Git mastery, debugging skills, code intelligence, AI-assisted development, and best practices for modern software engineering.",
+  "version": "2.0.0",
+  "description": "Developer plugin: the 19 developer skills + 2 commands. MCP servers: GitHub, Sentry, Linear, Atlassian (each needs your own account).",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
@@ -21,8 +21,10 @@
     "ai-coding",
     "software-engineering"
   ],
-  "category": "Developer Tools",
-  "skills": "./skills",
-  "commands": "./commands",
-  "mcp": "./.mcp.json"
+  "skills": [
+    "./skills/code-intelligence",
+    "./skills/debug",
+    "./skills/git"
+  ],
+  "commands": "./commands"
 }

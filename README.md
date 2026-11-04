@@ -1,531 +1,352 @@
 # Agent Skills by latestaiagents
 
-**94 professional skills + 7 full-featured plugins for AI coding agents** — organized by audience so you can find exactly what you need. Now covering MCP, Claude 4.6 features, Claude Agent SDK, skills authoring, and evals.
+**109 skills in 17 suites, plus 7 Claude Code plugins that bundle skills with slash commands and MCP server configs.** Organized by audience: safety, development, agent architecture, LLMOps, RAG, security, MCP, Claude API features, evals, design, SEO, and video.
 
-Works with **Claude Code**, **Claude Cowork**, Cursor, Codex, Windsurf, and [35+ other AI agents](https://skills.sh).
+Skills are plain `SKILL.md` files. Install them with the [Skills CLI](https://github.com/vercel-labs/skills) for any agent it supports, or as Claude Code plugins from this repository's marketplace.
 
 ```bash
-# Cross-platform skills (works with any AI agent)
-npx skills add latestaiagents/agent-skills --all
+# Skills CLI: list, then install
+npx skills add latestaiagents/agent-skills --list
+npx skills add latestaiagents/agent-skills --skill git-undo-wizard --skill migration-safety
 
-# Claude Code / Cowork plugins (with MCP integrations)
+# Claude Code plugins (run inside Claude Code)
 /plugin marketplace add latestaiagents/agent-skills
-/plugin install devops-sre@latestaiagents-agent-skills
+/plugin install evals@latestaiagents
 ```
+
+> **Upgrading from 1.x?** Version 2.0.0 renames the Claude 4.6 features pack to `messages-api-features` and the `claude-agent-sdk` plugin to `agent-sdk`, and fixes plugin installs that loaded no skills. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Quick Start
 
-### Option 1: Skills CLI (Cross-Platform)
-
-Works with Claude Code, Cursor, Codex, Windsurf, Cline, Aider, and 35+ other AI agents.
+### Option 1: Skills CLI
 
 ```bash
+# See every skill in the repository
+npx skills add latestaiagents/agent-skills --list
+
+# Install specific skills by name (repeat --skill as needed)
+npx skills add latestaiagents/agent-skills --skill merge-conflict-surgeon --skill rebase-safely
+
+# Install one skill by its path
+npx skills add https://github.com/latestaiagents/agent-skills/tree/main/skills/developer/git-mastery/git-undo-wizard
+
+# Install everything to every detected agent without prompts
 npx skills add latestaiagents/agent-skills --all
 ```
 
-### Option 2: Claude Code / Cowork Plugins
+Use a current Skills CLI (`npx skills@latest ...` if `npx` has an old version cached): in testing, version 1.7.6 listed all 109 skills, while 1.5.18 missed the skills in nested category folders such as `skills/developer/git-mastery/`.
 
-Full plugins with **MCP tool integrations** and **slash commands**. Works with Claude Code CLI and Claude Cowork desktop app.
+Add `-a <agent>` to target one agent (for example `-a claude-code`) and `-g` to install globally. See the [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for all options.
+
+### Option 2: Claude Code plugins
 
 ```bash
-# Step 1: Add our marketplace
+# Add the marketplace once
 /plugin marketplace add latestaiagents/agent-skills
 
-# Step 2: Install plugins you need
-/plugin install devops-sre@latestaiagents-agent-skills
-/plugin install qa-testing@latestaiagents-agent-skills
-/plugin install hr-people-ops@latestaiagents-agent-skills
+# Install a skill pack or a full plugin
+/plugin install safety@latestaiagents
+/plugin install developer-toolkit@latestaiagents
 ```
 
-### Install by Audience
+The same commands work from your shell as `claude plugin marketplace add ...` and `claude plugin install ...`. The part after `@` is the marketplace name, `latestaiagents`.
 
-| You Are | Skills CLI | Claude Plugin |
-|---------|-----------|---------------|
-| **Everyone** | `npx skills add latestaiagents/agent-skills/skills/safety --all` | `/plugin install safety@latestaiagents-agent-skills` |
-| **Developer** | `npx skills add latestaiagents/agent-skills/skills/developer --all` | `/plugin install developer-toolkit@latestaiagents-agent-skills` |
-| **DevOps/SRE** | `npx skills add latestaiagents/agent-skills/skills/mlops --all` | `/plugin install devops-sre@latestaiagents-agent-skills` |
-| **RAG Engineer** | `npx skills add latestaiagents/agent-skills/skills/rag-architect --all` | `/plugin install rag-plugin@latestaiagents-agent-skills` |
-| **Security Engineer** | `npx skills add latestaiagents/agent-skills/skills/security --all` | `/plugin install security-guardian@latestaiagents-agent-skills` |
-| **QA/Testing** | — | `/plugin install qa-testing@latestaiagents-agent-skills` |
-| **HR/People Ops** | — | `/plugin install hr-people-ops@latestaiagents-agent-skills` |
+### Install by audience
+
+| You are | Claude Code plugin | Skills CLI (example) |
+|---------|--------------------|----------------------|
+| Everyone | `safety@latestaiagents` | `--skill destructive-operation-guard` |
+| Developer | `developer@latestaiagents` or `developer-toolkit@latestaiagents` | `--skill merge-conflict-surgeon` |
+| Agent / platform engineer | `mlops@latestaiagents` or `agent-plugin@latestaiagents` | `--skill agent-supervisor-pattern` |
+| Building on the Claude API | `messages-api-features@latestaiagents`, `agent-sdk@latestaiagents` | `--skill prompt-caching` |
+| RAG engineer | `rag-architect@latestaiagents` or `rag-plugin@latestaiagents` | `--skill hybrid-retrieval` |
+| Security engineer | `security@latestaiagents` or `security-guardian@latestaiagents` | `--skill secure-code-review` |
+| DevOps / SRE | `devops-sre@latestaiagents` | (plugin only) |
+| QA / testing | `qa-testing@latestaiagents` | (plugin only) |
+| HR / People Ops | `hr-people-ops@latestaiagents` | (plugin only) |
+| Frontend / product design | `design-taste@latestaiagents` | `--skill ui-template-audit` |
+| Growth / marketing | `growth-seo@latestaiagents` | `--skill technical-seo-audit` |
+| Video / content | `video-motion@latestaiagents` | `--skill video-production-pipeline` |
+
+`latestaiagents-full@latestaiagents` installs every skill under `skills/` plus the 10 root slash commands.
+
+---
+
+## Skill packs vs plugins
+
+| | Skill packs (`skills/`) | Plugins (`plugins/`) |
+|--|--|--|
+| What | The canonical skill files, organized by audience | Claude Code plugins that bundle skills with slash commands and MCP server configs |
+| Install with | Skills CLI or Claude Code | Claude Code |
+| Content | 109 skills | 69 skills (copies or variants of `skills/` content, plus DevOps, QA, and HR skills that exist only here) + 20 commands |
+
+Overlaps, so you don't install the same thing twice:
+
+- `developer` (skill pack) and `developer-toolkit` (plugin) contain the same 19 skills; the plugin adds 2 commands and MCP servers.
+- `agent-architect` (skill pack) and `agent-plugin` (plugin) contain the same 13 skills; the plugin adds 2 commands.
+- `security` (skill pack, 16 skills) is a superset of `security-guardian` (plugin, 10 of those skills + 2 commands + a GitHub MCP server).
+- `rag-architect` (skill pack) and `rag-plugin` (plugin) cover the same 7 topics with separate write-ups; the skill pack has the longer versions.
 
 ---
 
 ## What Are Skills?
 
-Skills are **instructions that teach AI agents how to handle specific tasks**. After installation, your AI assistant automatically knows:
-
-- How to resolve merge conflicts systematically (not just "fix it somehow")
-- How to safely run database migrations (backup first, check existing data)
-- How to design multi-agent systems (patterns that actually work)
-- When to ask for confirmation before destructive operations
-
-**No special commands needed** — skills activate automatically based on what you're doing.
+Skills are instructions that teach an agent how to handle a specific kind of task: a workflow, the checks to run, and the mistakes to avoid. An agent loads a skill when the task matches the skill's description, so most skills need no special command.
 
 ---
 
-## Skill Categories
+## Skill Packs
 
-### Safety (Essential for Everyone)
-
-> Safety skills that prevent accidental data loss. **Recommended for all users.**
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/safety --all
-```
+### Safety (recommended for everyone)
 
 | Skill | What It Does |
 |-------|--------------|
-| `destructive-operation-guard` | Core safety protocols for all destructive operations |
-| `migration-safety` | Safe database migrations with backup requirements |
-| `database-safety` | Prevent accidental DELETE, DROP, TRUNCATE |
-| `file-operation-safety` | Protection against rm -rf and bulk deletions |
-| `git-safety` | Guard against force push, reset --hard, history loss |
+| `destructive-operation-guard` | Core confirmation protocol for destructive operations |
+| `migration-safety` | Database migrations with backups and data checks first |
+| `database-safety` | Guards against accidental DELETE, DROP, TRUNCATE |
+| `file-operation-safety` | Guards against `rm -rf` and bulk deletions |
+| `git-safety` | Guards against force push, `reset --hard`, and history loss |
 
----
-
-### Developer (For Software Developers)
-
-> Git workflows, code intelligence, and debugging tools — 19 skills total.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/developer --all
-```
-
-#### Git Mastery (6 skills)
+### Developer: Git Mastery (6)
 
 | Skill | What It Does |
 |-------|--------------|
 | `merge-conflict-surgeon` | Step-by-step conflict resolution with context analysis |
-| `commit-message-crafter` | Conventional commits that tell a story |
-| `branch-strategy-advisor` | GitFlow vs trunk-based — choose what fits |
-| `git-history-detective` | Find exactly when and where bugs were introduced |
+| `commit-message-crafter` | Conventional, informative commit messages |
+| `branch-strategy-advisor` | GitFlow vs trunk-based: choose what fits |
+| `git-history-detective` | Find when and where a change or bug was introduced |
 | `rebase-safely` | Interactive rebase without losing work |
-| `git-undo-wizard` | Recover from reset, rebase, and force push disasters |
+| `git-undo-wizard` | Recover from reset, rebase, and force-push mistakes |
 
-#### Code Intelligence (7 skills)
+### Developer: Code Intelligence (7)
 
 | Skill | What It Does |
 |-------|--------------|
-| `codebase-context-builder` | Create CLAUDE.md and optimal context for AI |
+| `codebase-context-builder` | Create CLAUDE.md and focused context for agents |
 | `ai-code-reviewer` | Systematic review of AI-generated code |
-| `refactor-with-ai` | Safe, incremental refactoring workflows |
-| `test-generation-patterns` | AI-driven test creation that actually works |
-| `debug-with-ai` | Structured debugging: hypothesize → verify → fix |
-| `doc-sync-automation` | Keep docs updated when code changes |
-| `code-explanation-generator` | Clear explanations for complex code |
+| `refactor-with-ai` | Incremental, test-backed refactoring |
+| `test-generation-patterns` | Generate tests that check behavior, not implementation |
+| `debug-with-ai` | Hypothesize, verify, fix |
+| `doc-sync-automation` | Keep docs in step with code changes |
+| `code-explanation-generator` | Clear explanations of complex code |
 
-#### Debug Detective (6 skills)
+### Developer: Debug Detective (6)
 
 | Skill | What It Does |
 |-------|--------------|
-| `error-pattern-analyzer` | Group errors by root cause, find patterns |
-| `log-forensics` | Extract insights from log files |
-| `stack-trace-decoder` | Parse and explain complex stack traces |
-| `reproduction-builder` | Create minimal reproduction cases |
-| `performance-profiler` | Identify bottlenecks systematically |
+| `error-pattern-analyzer` | Group errors by root cause |
+| `log-forensics` | Extract timelines and causes from logs |
+| `stack-trace-decoder` | Read and explain complex stack traces |
+| `reproduction-builder` | Build minimal reproduction cases |
+| `performance-profiler` | Find bottlenecks systematically |
 | `dependency-conflict-resolver` | Untangle version conflicts |
 
----
-
-### MLOps (For Architects & Platform Engineers)
-
-> Multi-agent systems, LLMOps, and production AI patterns — 20 skills total.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/mlops --all
-```
-
-#### Agent Architect (13 skills)
+### MLOps: Agent Architect (13)
 
 | Skill | What It Does |
 |-------|--------------|
-| `agent-supervisor-pattern` | Hub-and-spoke orchestration with reasoning transparency |
-| `agent-mesh-architecture` | Peer-to-peer resilient agent networks |
+| `agent-supervisor-pattern` | Hub-and-spoke orchestration |
+| `agent-mesh-architecture` | Peer-to-peer agent networks |
 | `agent-handoff-protocols` | Clean task delegation between agents |
 | `agent-memory-systems` | Working, short-term, and long-term memory patterns |
 | `agent-tool-routing` | Dynamic tool selection and MCP integration |
-| `agent-error-recovery` | Circuit breakers, retry policies, graceful degradation |
-| `agent-cost-budgeting` | Token allocation across agent swarms |
+| `agent-error-recovery` | Circuit breakers, retries, graceful degradation |
+| `agent-cost-budgeting` | Token and spend limits across agents |
 | `agent-testing-harness` | Unit and integration testing for agents |
-| `langgraph-workflows` | LangGraph 1.0 state machines and graph patterns |
-| `durable-state-patterns` | Persistent agent state across failures/restarts |
-| `human-in-loop-agents` | Approval workflows and agent supervision |
-| `agent-checkpointing` | Recovery, replay, and debugging patterns |
-| `a2a-protocols` | Agent-to-Agent communication and MCP integration |
+| `langgraph-workflows` | LangGraph state machines and graph patterns |
+| `durable-state-patterns` | Persistent agent state across failures and restarts |
+| `human-in-loop-agents` | Approval workflows and supervision |
+| `agent-checkpointing` | Recovery, replay, and debugging |
+| `a2a-protocols` | Agent-to-agent communication alongside MCP |
 
-#### LLMOps Guardian (7 skills)
+### MLOps: LLMOps Guardian (7)
 
 | Skill | What It Does |
 |-------|--------------|
-| `token-cost-analyzer` | Audit usage with 2026 pricing (Claude, GPT-4, etc.) |
-| `prompt-caching-patterns` | Reduce costs by 73%+ with semantic caching |
-| `model-routing-strategy` | Route to cheaper models when appropriate |
-| `llm-rate-limiting` | Token bucket, exponential backoff, circuit breakers |
-| `ai-audit-logging` | EU AI Act compliant audit trails |
+| `token-cost-analyzer` | Audit token usage against current published pricing |
+| `prompt-caching-patterns` | Provider and application-level caching strategies |
+| `model-routing-strategy` | Route requests to the smallest model that meets the bar |
+| `llm-rate-limiting` | Token buckets, backoff, and provider rate-limit headers |
+| `ai-audit-logging` | Audit trails for AI systems, with EU AI Act pointers |
 | `prompt-injection-guard` | Input validation, canary tokens, output filtering |
-| `llm-fallback-chains` | Multi-provider failover strategies |
+| `llm-fallback-chains` | Multi-provider failover |
 
----
-
-### RAG Architect (For AI/ML Engineers)
-
-> Build production-ready RAG systems with 2026 best practices — 7 skills total.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/rag-architect --all
-```
+### RAG Architect (7)
 
 | Skill | What It Does |
 |-------|--------------|
-| `hybrid-retrieval` | Vector + keyword search with RRF fusion and reranking |
-| `chunking-strategies` | Optimal chunking: semantic, parent-child, late chunking |
-| `graphrag-patterns` | Knowledge graph + RAG for multi-hop reasoning |
+| `hybrid-retrieval` | Vector + keyword search with fusion and reranking |
+| `chunking-strategies` | Semantic, parent-child, and structure-aware chunking |
+| `graphrag-patterns` | Knowledge graphs for multi-hop questions |
 | `agentic-rag` | Agent-driven retrieval with planning and reflection |
-| `corrective-rag` | Self-healing RAG with document grading and fallbacks |
-| `rag-evaluation` | RAGAS metrics, testing, and benchmarking |
-| `production-rag-checklist` | End-to-end production deployment guide |
+| `corrective-rag` | Document grading and fallbacks |
+| `rag-evaluation` | Retrieval and answer quality metrics |
+| `production-rag-checklist` | End-to-end production readiness |
 
----
+### Security: OWASP Guardian (10)
 
-### Security (For Security Engineers & All Developers)
-
-> Comprehensive security skills including OWASP Top 10 and common security practices — 16 skills total.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/security --all
-```
-
-#### OWASP Guardian (10 skills)
+Organized by the OWASP Top 10:2017 categories; each skill notes its OWASP Top 10:2025 category.
 
 | Skill | What It Does |
 |-------|--------------|
-| `injection-prevention` | SQL, NoSQL, and command injection prevention |
+| `injection-prevention` | SQL, NoSQL, and command injection |
 | `broken-auth-detector` | Authentication and session security |
-| `sensitive-data-protection` | Encryption, data masking, secure storage |
-| `xxe-prevention` | XML External Entity attack prevention |
-| `access-control-audit` | Authorization and IDOR detection |
+| `sensitive-data-protection` | Encryption, masking, secure storage |
+| `xxe-prevention` | XML external entity attacks |
+| `access-control-audit` | Authorization and IDOR |
 | `security-misconfiguration` | Server, cloud, and app hardening |
-| `xss-prevention` | Cross-site scripting prevention |
-| `insecure-deserialization` | Safe object serialization |
-| `dependency-vulnerability` | Package and supply chain security |
+| `xss-prevention` | Cross-site scripting |
+| `insecure-deserialization` | Safe object deserialization |
+| `dependency-vulnerability` | Package and supply chain risk |
 | `logging-monitoring` | Security event logging and alerting |
 
-#### Common Security (6 skills)
+### Security: Common Security (6)
 
 | Skill | What It Does |
 |-------|--------------|
 | `api-security` | REST and GraphQL API security |
-| `secrets-detection` | Find leaked credentials and API keys |
-| `secure-code-review` | Security-focused code review methodology |
-| `csrf-protection` | Cross-site request forgery prevention |
-| `secure-headers` | HTTP security headers (CSP, HSTS, etc.) |
-| `jwt-security` | Secure JWT implementation |
+| `secrets-detection` | Find leaked credentials and keys |
+| `secure-code-review` | Security-focused review method |
+| `csrf-protection` | Cross-site request forgery |
+| `secure-headers` | CSP, HSTS, and other HTTP security headers |
+| `jwt-security` | Safe JWT implementation |
 
----
-
-### Trending in 2026 — 27 new skills
-
-Five fresh suites covering the highest-leverage topics of 2026: the Model Context Protocol, Claude 4.6's new capabilities, the Claude Agent SDK, meta-skills for authoring, and eval engineering.
-
-#### MCP Mastery (7 skills)
-
-> Build and consume Model Context Protocol servers that Claude Desktop, Claude Code, Cursor, ChatGPT, and the Agent SDK all speak.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/mcp-mastery --all
-```
+### MCP Mastery (7)
 
 | Skill | What It Does |
 |-------|--------------|
-| `mcp-server-authoring` | Build production MCP servers in TypeScript or Python |
-| `mcp-client-integration` | Wire MCP into Claude Desktop, Claude Code, Cursor, custom apps |
-| `mcp-tool-design` | Tool schemas that agents actually pick correctly |
-| `mcp-resource-patterns` | Tool vs resource vs prompt; URI templates; subscriptions |
-| `mcp-auth-oauth` | OAuth 2.1 + PKCE + Dynamic Client Registration for remote MCP |
-| `mcp-transport-stdio-http` | stdio vs Streamable HTTP; sessions, resumability, scaling |
-| `mcp-security-sandboxing` | Threat model, sandboxing, rate limits, audit, injection defense |
+| `mcp-server-authoring` | Build MCP servers in TypeScript or Python |
+| `mcp-client-integration` | Connect MCP servers to Claude Code, Claude Desktop, and custom apps |
+| `mcp-tool-design` | Tool schemas agents choose correctly |
+| `mcp-resource-patterns` | Tools vs resources vs prompts |
+| `mcp-auth-oauth` | Authorization for remote MCP servers |
+| `mcp-transport-stdio-http` | stdio vs Streamable HTTP |
+| `mcp-security-sandboxing` | Threat model, sandboxing, audit, injection defense |
 
-#### Claude 4.6 Features (6 skills)
+### Messages API Features (7)
 
-> Get the most out of Claude 4.6's newest capabilities.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/claude-4-6-features --all
-```
+Claude API features, written to stay accurate across model releases: each skill links to the official docs and shows how to check per-model support instead of assuming it.
 
 | Skill | What It Does |
 |-------|--------------|
-| `long-context-1m` | Use the 1M context window affordably (with caching) |
-| `extended-thinking` | Budget tokens, interleaved thinking, when it helps |
-| `memory-tool` | Cross-session persistent agent memory |
-| `code-execution` | Run Python sandboxed; data analysis, charts, verification |
-| `prompt-caching-ttl` | 5m/1h TTL caching; breakpoints; common mistakes |
-| `computer-use` | Browser/desktop automation; safety; when NOT to use |
+| `thinking-and-effort` | Adaptive thinking, `effort`, `display`, and migrating from `budget_tokens` |
+| `prompt-caching` | Breakpoints, TTLs, invalidation rules, and measuring hit rate |
+| `long-context` | Context window lookup, token counting, recall structure, compaction and context editing |
+| `memory-tool` | Client-side `/memories` store, handler commands, path safety |
+| `code-execution` | Sandbox tool versions, file upload and retrieval, container reuse |
+| `web-search-and-fetch` | Server-side search and fetch, domain filtering, citations, errors |
+| `computer-use` | Computer use toolset, agent loop, isolation, injection defense |
 
-#### Claude Agent SDK (5 skills)
-
-> Build production agents with less plumbing.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/claude-agent-sdk --all
-```
+### Agent SDK (5)
 
 | Skill | What It Does |
 |-------|--------------|
-| `agent-sdk-quickstart` | First agent in TS or Python; tools, hooks, permissions |
-| `managed-agents-api` | `/v1/agents` + `/v1/sessions` server-side runtime |
-| `session-lifecycle` | Create, resume, fork, compact; when to start fresh |
-| `sub-agent-delegation` | Parallel sub-agents for research and specialization |
-| `agent-sdk-streaming` | Stream text, thinking, and tool activity to UIs |
+| `agent-sdk-quickstart` | First Claude Agent SDK agent in TypeScript or Python: tools, hooks, permissions |
+| `agent-sdk-streaming` | Stream partial messages and tool activity to a UI |
+| `managed-agents-api` | Environments, agents, and sessions on Managed Agents |
+| `session-lifecycle` | Continue, resume, and fork (Agent SDK) vs Managed Agents sessions |
+| `sub-agent-delegation` | Define and run subagents |
 
-#### Skills Authoring (4 skills — meta!)
-
-> Build skills that actually activate and help users.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/skills-authoring --all
-```
+### Skills Authoring (4)
 
 | Skill | What It Does |
 |-------|--------------|
-| `skill-frontmatter` | Write YAML that makes skills fire reliably |
+| `skill-frontmatter` | Names and descriptions that trigger reliably, within documented limits |
 | `skill-activation-patterns` | Design triggers; disambiguate overlapping skills |
-| `progressive-disclosure` | Structure SKILL.md for the model's attention |
-| `skill-testing` | CI-gated validation, lint, and activation tests |
+| `progressive-disclosure` | Structure SKILL.md and supporting files |
+| `skill-testing` | Lint, validation, and activation tests in CI |
 
-#### Evals (5 skills)
-
-> Measure LLM quality rigorously; catch regressions before users do.
-
-```bash
-npx skills add latestaiagents/agent-skills/skills/evals --all
-```
+### Evals (5)
 
 | Skill | What It Does |
 |-------|--------------|
-| `llm-as-judge` | Rubrics, pairwise, calibration, bias mitigation |
+| `llm-as-judge` | Rubrics, pairwise comparison, calibration, bias mitigation |
 | `eval-dataset-design` | Coverage, stratification, label quality, contamination |
-| `regression-evals` | Significance testing, CI gating, baseline management |
-| `golden-set-maintenance` | Curate 20-100 must-not-regress cases |
-| `cost-quality-tradeoff` | Pareto analysis; when a premium model pays off |
+| `regression-evals` | Significance testing, CI gating, baselines |
+| `golden-set-maintenance` | Curate must-not-regress cases |
+| `cost-quality-tradeoff` | Compare configurations on cost and quality |
+
+### Design Taste (5)
+
+Complements Anthropic's [frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) skill: that skill guides building; these add review, written direction, and an accessibility baseline.
+
+| Skill | What It Does |
+|-------|--------------|
+| `ui-template-audit` | Score a page for generic template defaults and fix them |
+| `visual-direction` | Direction statement, constraints, and tokens from the product's subject |
+| `typography-and-color-systems` | Type scale, line length, role-based color tokens, contrast, dark mode |
+| `specific-copy` | Concrete headlines, sourced claims, action labels, empty and error states |
+| `accessible-by-default` | WCAG 2.2 AA baseline: contrast, focus, target size, motion, semantics |
+
+### Growth & SEO (4)
+
+| Skill | What It Does |
+|-------|--------------|
+| `technical-seo-audit` | Robots, indexability, canonicals, sitemaps, hreflang, rendering, Core Web Vitals, structured data |
+| `ai-search-visibility` | AI crawler policy by purpose (training, search, user fetch), with an honest look at llms.txt |
+| `programmatic-seo-guardrails` | Quality gates for templated pages against search spam policies |
+| `launch-checklist` | Launch readiness plus Product Hunt and Show HN rules |
+
+### Video & Motion (5)
+
+Complements the official [Remotion](https://github.com/remotion-dev/skills) and [HyperFrames](https://github.com/heygen-com/hyperframes) skills, which cover framework code.
+
+| Skill | What It Does |
+|-------|--------------|
+| `video-production-pipeline` | Brief to delivery, with a Remotion / HyperFrames / FFmpeg-only decision guide |
+| `motion-design-principles` | Timing, easing, readable on-screen text, safe areas, reduced motion |
+| `ffmpeg-post-production` | Trim, concat, reframe, loudness normalization, captions, web encodes, thumbnails |
+| `captions-and-transcription` | Whisper-family transcription, timing and line limits, caption formats, WCAG |
+| `product-demo-video` | Clean demo setup, screen recording, editing, overlays |
 
 ---
 
-## Claude Code / Cowork Plugins (With MCP)
+## Claude Code Plugins
 
-These 7 plugins include **MCP tool integrations** for connecting to external services like Datadog, PagerDuty, Jira, Pinecone, and more.
+| Plugin | Skills | Commands | MCP servers in `.mcp.json` |
+|--------|--------|----------|----------------------------|
+| `devops-sre` | 8 | 6 | Datadog, PagerDuty, GitHub |
+| `rag-plugin` | 7 | 3 | Pinecone |
+| `security-guardian` | 10 | 2 | GitHub |
+| `agent-plugin` | 13 | 2 | None |
+| `developer-toolkit` | 19 | 2 | GitHub, Sentry, Linear, Atlassian |
+| `hr-people-ops` | 6 | 2 | None |
+| `qa-testing` | 6 | 3 | BrowserStack, Atlassian, GitHub |
 
-> **Note**: For complete plugin documentation, see the [official Claude Code plugins guide](https://code.claude.com/docs/en/plugins).
+### MCP servers
 
-### Available Plugins
+MCP servers start when the plugin is enabled. Each one connects to a vendor-operated service and needs your own account; hosted servers authenticate through their own sign-in flow, and the Pinecone server reads `PINECONE_API_KEY` from your environment. Review a plugin's `.mcp.json` before enabling it, and check server status with `/mcp`. See the [Claude Code MCP docs](https://code.claude.com/docs/en/mcp).
 
-| Plugin | Skills | Commands | MCP Integrations |
-|--------|--------|----------|------------------|
-| **devops-sre** | 8 | 6 | Datadog, PagerDuty, AWS, Kubernetes, Prometheus |
-| **rag-plugin** | 7 | 3 | Pinecone, Weaviate, Qdrant, Neo4j, Elasticsearch |
-| **security-guardian** | 10 | 2 | Snyk, Semgrep, Trivy, Vault, GitHub Security |
-| **agent-plugin** | 13 | 2 | LangSmith, Redis, PostgreSQL, OpenAI |
-| **developer-toolkit** | 19 | 2 | GitHub, GitLab, Jira, Linear, Sentry |
-| **hr-people-ops** | 6 | 2 | Greenhouse, Lever, Workday, BambooHR |
-| **qa-testing** | 6 | 3 | TestRail, Xray, BrowserStack, Jira |
+### Slash commands
 
-### Plugin Installation
+| Plugin | Commands |
+|--------|----------|
+| Root (`latestaiagents-full`) | `/build-context`, `/cost-analyze`, `/debug-this`, `/design-agent`, `/explain-code`, `/git-undo`, `/migration-check`, `/resolve-conflict`, `/review-ai-code`, `/safety-check` |
+| `devops-sre` | `/incident-response`, `/postmortem`, `/runbook-execute`, `/on-call-handoff`, `/slo-report`, `/deploy-checklist` |
+| `rag-plugin` | `/build-rag`, `/rag-debug`, `/eval-rag` |
+| `security-guardian` | `/security-scan`, `/fix-vulnerability` |
+| `developer-toolkit` | `/git-undo`, `/debug-this` |
+| `qa-testing` | `/write-test-cases`, `/test-plan`, `/bug-report` |
+| `hr-people-ops` | `/write-job-description`, `/performance-review` |
+| `agent-plugin` | `/design-agent`, `/debug-agent` |
 
-```bash
-# Step 1: Add our marketplace (one-time)
-/plugin marketplace add latestaiagents/agent-skills
-
-# Step 2: Install plugins
-/plugin install devops-sre@latestaiagents-agent-skills
-/plugin install rag-plugin@latestaiagents-agent-skills
-/plugin install security-guardian@latestaiagents-agent-skills
-/plugin install agent-plugin@latestaiagents-agent-skills
-/plugin install developer-toolkit@latestaiagents-agent-skills
-/plugin install hr-people-ops@latestaiagents-agent-skills
-/plugin install qa-testing@latestaiagents-agent-skills
-```
-
-### Plugin Features
-
-Each plugin includes:
-- **Skills**: Auto-activated based on context
-- **Slash Commands**: Quick access to common workflows (e.g., `/incident-response`)
-- **MCP Configs**: Pre-configured connections to external tools (optional, requires your API keys)
-
-### MCP Setup
-
-After installing a plugin, configure MCP integrations:
-
-1. Open the plugin's `.mcp.json` file
-2. Add your API keys for the services you use
-3. All MCP integrations are marked `optional: true` — only enable what you need
-
-Example (DevOps SRE plugin):
-```json
-{
-  "mcpServers": {
-    "datadog": {
-      "command": "npx",
-      "args": ["-y", "@datadog/mcp-server"],
-      "env": { "DD_API_KEY": "your-key", "DD_APP_KEY": "your-key" }
-    }
-  }
-}
-```
-
----
-
-## Installation Options (Detailed)
-
-### Option 1: Skills CLI (Cross-Platform)
-
-Works with Claude Code, Cursor, Codex, Windsurf, Cline, Aider, and 35+ other AI agents.
-
-```bash
-# Everything
-npx skills add latestaiagents/agent-skills --all
-
-# By category
-npx skills add latestaiagents/agent-skills/skills/safety --all
-npx skills add latestaiagents/agent-skills/skills/developer --all
-npx skills add latestaiagents/agent-skills/skills/mlops --all
-npx skills add latestaiagents/agent-skills/skills/rag-architect --all
-npx skills add latestaiagents/agent-skills/skills/security --all
-
-# Individual suite
-npx skills add latestaiagents/agent-skills/skills/developer/git-mastery --all
-
-# Single skill
-npx skills add latestaiagents/agent-skills/skills/developer/git-mastery/git-undo-wizard
-```
-
-### Option 2: Claude Marketplace (Recommended for Claude Code/Cowork)
-
-```bash
-# Step 1: Add the marketplace (one-time)
-/plugin marketplace add latestaiagents/agent-skills
-
-# Step 2: Browse available plugins
-/plugin marketplace list
-
-# Step 3: Install what you need
-/plugin install devops-sre@latestaiagents-agent-skills
-/plugin install qa-testing@latestaiagents-agent-skills
-
-# Skills-only (no MCP)
-/plugin install safety@latestaiagents-agent-skills
-/plugin install git-mastery@latestaiagents-agent-skills
-/plugin install owasp-guardian@latestaiagents-agent-skills
-```
-
-### Option 3: Direct Plugin Install
-
-```bash
-# Install full plugin directly
-/plugin install latestaiagents/agent-skills/plugins/devops-sre
-/plugin install latestaiagents/agent-skills/plugins/qa-testing
-```
-
----
-
-## Slash Commands (Claude Code / Cowork)
-
-After installing plugins, you get **20+ powerful slash commands**:
-
-### DevOps/SRE Commands
-| Command | What It Does |
-|---------|--------------|
-| `/incident-response` | Start incident workflow with severity assessment |
-| `/runbook` | Generate or execute operational runbooks |
-| `/postmortem` | Create blameless postmortem documents |
-| `/slo-check` | Check SLO/SLI compliance and error budgets |
-| `/on-call` | On-call handoff and escalation workflows |
-| `/k8s-debug` | Debug Kubernetes pods, deployments, services |
-
-### RAG Commands
-| Command | What It Does |
-|---------|--------------|
-| `/build-rag` | Design and implement RAG pipelines |
-| `/rag-debug` | Debug RAG retrieval quality issues |
-| `/eval-rag` | Evaluate RAG system with RAGAS metrics |
-
-### Security Commands
-| Command | What It Does |
-|---------|--------------|
-| `/security-scan` | Run security analysis on code |
-| `/fix-vulnerability` | Get remediation for vulnerabilities |
-
-### Developer Commands
-| Command | What It Does |
-|---------|--------------|
-| `/git-undo` | Recover from any Git mistake |
-| `/debug-this` | Structured debugging workflow |
-
-### QA/Testing Commands
-| Command | What It Does |
-|---------|--------------|
-| `/write-test-cases` | Generate comprehensive test cases |
-| `/test-plan` | Create test strategy documents |
-| `/bug-report` | Structure actionable bug reports |
-
-### HR/People Ops Commands
-| Command | What It Does |
-|---------|--------------|
-| `/write-job-description` | Create inclusive job descriptions |
-| `/performance-review` | Write effective performance reviews |
-
-### Agent Architect Commands
-| Command | What It Does |
-|---------|--------------|
-| `/design-agent` | Design multi-agent architectures |
-| `/debug-agent` | Debug agent workflows and state |
-
-**Usage:**
-```
-/incident-response
-```
-
-The command guides you step-by-step through the workflow.
-
----
-
-## How Skills Work
-
-Skills activate **automatically** based on what you're doing:
-
-| You Say | Skill Activates | What Happens |
-|---------|-----------------|--------------|
-| "I have a merge conflict" | `merge-conflict-surgeon` | Systematic conflict resolution workflow |
-| "Run the database migration" | `migration-safety` | Checks existing data, creates backup, asks confirmation |
-| "Delete all the old log files" | `file-operation-safety` | Shows what will be deleted, asks for explicit confirmation |
-| "Help me design a multi-agent system" | `agent-supervisor-pattern` | Provides architecture patterns and code templates |
-| "Why is this API so expensive?" | `token-cost-analyzer` | Analyzes token usage with current pricing |
-| "Build a RAG system" | `hybrid-retrieval` | Vector + keyword search with reranking |
-| "My RAG gives wrong answers" | `corrective-rag` | Self-healing RAG with document grading |
-| "Implement GraphRAG" | `graphrag-patterns` | Knowledge graph integration for multi-hop reasoning |
-| "Is this code secure?" | `secure-code-review` | Security-focused code review methodology |
-| "Check for SQL injection" | `injection-prevention` | SQL injection detection and prevention |
-
-**No special commands needed** — just describe what you're doing.
+Plugin commands are namespaced by plugin, for example `/devops-sre:incident-response`.
 
 ---
 
 ## Staying Updated
 
-Check for skill updates and keep your installation current:
-
 ```bash
-# Check for available updates
+# Skills CLI
 npx skills check
-
-# Update all installed skills to latest versions
 npx skills update
-
-# List your installed skills
 npx skills list
+
+# Claude Code plugins
+claude plugin marketplace update latestaiagents
+claude plugin update <plugin>@latestaiagents
 ```
 
 ---
@@ -534,118 +355,49 @@ npx skills list
 
 ```
 agent-skills/
-├── skills/                      # Cross-platform skills (via skills.sh)
-│   ├── safety/                  # Essential safety (5 skills)
-│   │   └── ai-safety-guardrails/
-│   ├── developer/               # For developers (19 skills)
-│   │   ├── git-mastery/
-│   │   ├── code-intelligence/
-│   │   └── debug-detective/
-│   ├── mlops/                   # For architects (20 skills)
-│   │   ├── agent-architect/     # Multi-agent + LangGraph (13 skills)
-│   │   └── llmops-guardian/     # LLM operations (7 skills)
-│   ├── rag-architect/           # RAG systems (7 skills)
-│   └── security/                # Security skills (16 skills)
-│       ├── owasp-guardian/      # OWASP Top 10 (10 skills)
-│       └── common-security/     # Common practices (6 skills)
-│
-├── plugins/                     # Claude Code / Cowork plugins (with MCP)
-│   ├── devops-sre/              # DevOps/SRE (8 skills, 6 commands)
-│   │   ├── .claude-plugin/
-│   │   ├── .mcp.json            # Datadog, PagerDuty, AWS, K8s
-│   │   ├── commands/
-│   │   └── skills/
-│   ├── rag-architect/           # RAG (7 skills, 3 commands)
-│   │   └── .mcp.json            # Pinecone, Weaviate, Neo4j
-│   ├── security-guardian/       # Security (10 skills, 2 commands)
-│   │   └── .mcp.json            # Snyk, Semgrep, Trivy, Vault
-│   ├── agent-architect/         # Multi-agent (13 skills, 2 commands)
-│   │   └── .mcp.json            # LangSmith, Redis
-│   ├── developer-toolkit/       # Developer (19 skills, 2 commands)
-│   │   └── .mcp.json            # GitHub, Jira, Sentry
-│   ├── hr-people-ops/           # HR (6 skills, 2 commands)
-│   │   └── .mcp.json            # Greenhouse, Lever, Workday
-│   └── qa-testing/              # QA (6 skills, 3 commands)
-│       └── .mcp.json            # TestRail, BrowserStack
-│
-├── commands/                    # Base slash commands
-├── .claude-plugin/              # Root plugin configuration
-│   ├── plugin.json
-│   └── marketplace.json         # All plugins listed here
-├── CLAUDE.md                    # AI context file
-└── README.md
+├── skills/                      # Canonical skills (Skills CLI and Claude Code)
+│   ├── safety/ai-safety-guardrails/      # 5
+│   ├── developer/{git-mastery,code-intelligence,debug-detective}/  # 19
+│   ├── mlops/{agent-architect,llmops-guardian}/                    # 20
+│   ├── rag-architect/           # 7
+│   ├── security/{owasp-guardian,common-security}/                  # 16
+│   ├── mcp-mastery/             # 7
+│   ├── messages-api-features/   # 7
+│   ├── claude-agent-sdk/        # 5 (plugin name: agent-sdk)
+│   ├── skills-authoring/        # 4
+│   ├── evals/                   # 5
+│   ├── design-taste/            # 5
+│   ├── growth-seo/              # 4
+│   └── video-motion/            # 5
+├── plugins/                     # Claude Code plugins (skills + commands + .mcp.json)
+├── commands/                    # Root slash commands
+├── scripts/validate.py          # Repository checks
+├── .claude-plugin/
+│   ├── plugin.json              # latestaiagents-full
+│   └── marketplace.json         # All plugin entries
+├── CHANGELOG.md
+├── RELEASING.md
+└── CLAUDE.md                    # Contributor guide
 ```
-
----
-
-## Compatibility
-
-Works with any AI agent that supports [skills.sh](https://skills.sh):
-
-- Claude Code (Anthropic)
-- Cursor
-- Codex CLI (OpenAI)
-- Windsurf
-- Cline
-- Aider
-- Continue
-- And 30+ more...
 
 ---
 
 ## Contributing
 
-Found a bug? Have a skill idea? [Open an issue](https://github.com/latestaiagents/agent-skills/issues).
-
-See [CLAUDE.md](CLAUDE.md) for development guidelines.
+Found a bug or have a skill idea? [Open an issue](https://github.com/latestaiagents/agent-skills/issues). See [CLAUDE.md](CLAUDE.md) for authoring guidelines and run `python3 scripts/validate.py` before opening a pull request.
 
 ---
 
-## Security & Trust
+## Security and Trust
 
-### MCP Server Security
-
-Plugins include optional MCP (Model Context Protocol) configurations. Before enabling:
-
-- **Review credentials**: Only connect tools you trust
-- **Use environment variables**: Never commit API keys to version control
-- **Test environments**: Be careful with production credentials
-- **Audit configs**: Review `.mcp.json` files before copying
-
-All MCP integrations are marked `optional: true` — only enable what you need.
-
-### Data Privacy
-
-- Skills run locally — no data sent to external servers
-- MCP servers connect only to services you configure
-- No telemetry or tracking in this repository
-
----
-
-## Official Documentation
-
-- **Claude Code Plugins**: [code.claude.com/docs/en/plugins](https://code.claude.com/docs/en/plugins)
-- **Skills.sh**: [skills.sh](https://skills.sh)
-- **MCP Protocol**: [modelcontextprotocol.io](https://modelcontextprotocol.io)
-
----
+- Skills are instructions; they run with whatever permissions your agent already has. Read a skill before installing it.
+- MCP servers connect to external services with your credentials. Enable only the ones you use.
+- This repository contains no telemetry.
 
 ## Disclaimer
 
-**USE AT YOUR OWN RISK.**
-
-These skills are provided as educational resources and best-practice guidelines for AI agents. By using these skills, you acknowledge:
-
-1. **No Warranty**: Skills are provided "as is" without warranty of any kind.
-2. **No Liability**: Authors shall not be held liable for any damages or data loss.
-3. **Your Responsibility**: Test in safe environments, maintain backups, review AI actions before execution.
-4. **AI Behavior**: AI agents may interpret skills differently. Always confirm before destructive operations.
-5. **MCP Integrations**: Connecting to external services is at your own risk. Secure your API keys appropriately.
-
----
+Provided "as is", without warranty of any kind. Test in safe environments, keep backups, and review agent actions before they run. Agents may interpret skills differently; always confirm destructive operations.
 
 ## License
 
-MIT License — See [LICENSE](LICENSE) file.
-
-Use freely in personal and commercial projects.
+MIT. See [LICENSE](LICENSE).

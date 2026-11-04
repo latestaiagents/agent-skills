@@ -49,15 +49,13 @@ npx skills add latestaiagents/agent-skills/plugins/security-guardian
 
 ## MCP Tool Integrations
 
-Optional connections to security tools:
+The plugin's `.mcp.json` declares these vendor-operated MCP servers. Claude Code starts a plugin's MCP servers when the plugin is enabled; remote servers ask you to sign in (OAuth) the first time you use them. Turn off any you don't need with `/mcp`.
 
-| Tool | What It Enables |
-|------|-----------------|
-| **Snyk** | Dependency vulnerability scanning |
-| **GitHub Security** | Dependabot, code scanning alerts |
-| **Semgrep** | Static analysis with security rules |
-| **Trivy** | Container and IaC security |
-| **HashiCorp Vault** | Secrets management |
+| Service | Endpoint | Source |
+|---------|----------|--------|
+| **GitHub** | https://api.githubcopilot.com/mcp/ | GitHub-hosted server (github/github-mcp-server) |
+
+Other tools mentioned in the skills (for example ticketing, cloud, or vector-database tools without an official MCP server listed here) are not preconfigured. Add servers you trust with `claude mcp add`; see https://code.claude.com/docs/en/mcp.
 
 ## Usage Examples
 
@@ -101,19 +99,23 @@ Skills activate based on context:
 
 ## OWASP Coverage
 
+Mapped to the current [OWASP Top 10:2025](https://top10.owasp.org/2025/):
+
 ```
-OWASP Top 10 (2021)
-├── A01: Broken Access Control      ✓ access-control-audit
-├── A02: Cryptographic Failures     ✓ (covered in multiple skills)
-├── A03: Injection                  ✓ injection-prevention
-├── A04: Insecure Design            ✓ secure-code-review
-├── A05: Security Misconfiguration  ✓ security-misconfiguration
-├── A06: Vulnerable Components      ✓ dependency-vulnerability
-├── A07: Auth Failures              ✓ broken-auth-detector
-├── A08: Data Integrity Failures    ✓ jwt-security
-├── A09: Logging Failures           ✓ (in security-misconfiguration)
-└── A10: SSRF                       ✓ (in injection-prevention)
+OWASP Top 10:2025
+├── A01: Broken Access Control              ✓ access-control
+├── A02: Security Misconfiguration          ✓ security-misconfiguration (also XXE)
+├── A03: Software Supply Chain Failures     ✓ dependency-vulnerability (partial: known-vulnerable components)
+├── A04: Cryptographic Failures             ~ covered across several skills
+├── A05: Injection                          ✓ injection-prevention, xss-prevention
+├── A06: Insecure Design                    ~ secure-code-review
+├── A07: Authentication Failures            ✓ broken-auth
+├── A08: Software or Data Integrity Failures ~ jwt-security (partial)
+├── A09: Security Logging and Alerting Failures ~ partial
+└── A10: Mishandling of Exceptional Conditions ~ not covered by a dedicated skill
 ```
+
+The skills' titles use the older OWASP Top 10:2017 numbering; each skill notes its 2025 category.
 
 ## Requirements
 
@@ -129,7 +131,7 @@ This plugin includes MCP server configurations for security tools. Before enabli
 - **Principle of least privilege**: Use read-only API keys
 - **Audit MCP servers**: Review `.mcp.json` before copying
 
-All MCP integrations are marked `optional: true`.
+Plugin MCP servers start when the plugin is enabled; disable any you don't use with `/mcp`.
 
 ## Contributing
 

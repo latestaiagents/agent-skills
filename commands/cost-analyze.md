@@ -1,44 +1,32 @@
 ---
-description: Analyze and optimize LLM API costs with 2026 pricing
+description: Analyze and optimize LLM API costs using current published pricing
 ---
 
 # /cost-analyze
 
-Analyze and optimize your LLM API costs with current 2026 pricing.
+Analyze and optimize your LLM API costs using each provider's current published pricing.
 
 ## What I Need
 
 To analyze your costs, provide:
 
-1. **Which models are you using?** (Claude, GPT-4, etc.)
+1. **Which models are you using?** (exact model IDs from your code or billing console)
 2. **Approximate monthly usage** (requests or tokens)
 3. **Your current monthly bill** (optional, for validation)
 
 Or share your code that calls the LLM API and I'll estimate costs.
 
-## Current Pricing (2026)
+## Pricing Sources
 
-### Anthropic Claude
+Prices change often, so I look them up instead of quoting from memory:
 
-| Model | Input (per 1M tokens) | Output (per 1M tokens) |
-|-------|----------------------|------------------------|
-| Claude Opus 4.5 | $15.00 | $75.00 |
-| Claude Sonnet 4 | $3.00 | $15.00 |
-| Claude Haiku 3.5 | $0.80 | $4.00 |
+| Provider | Official pricing page |
+|----------|-----------------------|
+| Anthropic (Claude API) | https://platform.claude.com/docs/en/about-claude/pricing |
+| OpenAI | https://openai.com/api/pricing/ |
+| Google (Gemini API) | https://ai.google.dev/gemini-api/docs/pricing |
 
-**Prompt Caching Discounts:**
-- Cache write: 25% more than base
-- Cache read: 90% discount (10% of base price)
-- 5-minute TTL
-
-### OpenAI
-
-| Model | Input (per 1M tokens) | Output (per 1M tokens) |
-|-------|----------------------|------------------------|
-| GPT-4o | $2.50 | $10.00 |
-| GPT-4o-mini | $0.15 | $0.60 |
-| o1 | $15.00 | $60.00 |
-| o1-mini | $3.00 | $12.00 |
+**Anthropic prompt caching** (see the pricing page for exact multipliers): cache writes cost more than base input (5-minute and 1-hour TTLs are priced separately), and cache reads cost a small fraction of base input. **Message Batches** are billed at a discount for asynchronous processing.
 
 ## Cost Analysis Workflow
 
@@ -46,8 +34,10 @@ Or share your code that calls the LLM API and I'll estimate costs.
 
 ```typescript
 // Example calculation
+// Hypothetical arithmetic: assumes $3 / $15 per 1M input/output tokens.
+// Substitute the current prices for the model you actually use.
 const usage = {
-  model: 'claude-3.5-sonnet',
+  model: MODEL_ID,
   requestsPerDay: 1000,
   avgInputTokens: 2000,
   avgOutputTokens: 500
@@ -61,28 +51,33 @@ const monthlyCost = calculateMonthlyCost(usage);
 
 ### Step 2: Identify Optimization Opportunities
 
-| Opportunity | Potential Savings |
-|-------------|------------------|
-| **Prompt Caching** | 50-90% on repeated prompts |
-| **Model Routing** | 40-70% using smaller models for simple tasks |
-| **Prompt Optimization** | 20-40% by reducing token usage |
-| **Batching** | 50% with Batch API (24hr turnaround) |
+| Opportunity | Where the savings come from |
+|-------------|-----------------------------|
+| **Prompt Caching** | Repeated prefixes (system prompt, tools, documents) billed at the cache-read rate |
+| **Model Routing** | Smaller models for simple tasks, validated with evals |
+| **Prompt Optimization** | Fewer input/output tokens per call |
+| **Batching** | Batch API discount for work that can wait (results within 24 hours) |
+
+Actual savings depend on your traffic; estimate them from your own token logs.
 
 ### Step 3: Implement Optimizations
 
 #### A. Prompt Caching (Anthropic)
 
 ```typescript
-// Before: $3.00/M input tokens
+// Before: the full system prompt is billed at the base input rate on every call
 const response = await anthropic.messages.create({
-  model: 'claude-3.5-sonnet',
+  model: MODEL_ID,
+  max_tokens: 1024,
   system: longSystemPrompt,  // 4000 tokens, repeated every call
   messages: [{ role: 'user', content: userMessage }]
 });
 
-// After: $0.30/M for cached tokens (90% savings)
+// After: cache hits on the system prompt are billed at the cache-read rate.
+// The prefix must meet the model's minimum cacheable length to be cached.
 const response = await anthropic.messages.create({
-  model: 'claude-3.5-sonnet',
+  model: MODEL_ID,
+  max_tokens: 1024,
   system: [
     {
       type: 'text',
@@ -98,9 +93,10 @@ const response = await anthropic.messages.create({
 
 ```typescript
 function selectModel(task: string, complexity: number): string {
-  if (complexity < 3) return 'claude-3-haiku';      // $0.80/M
-  if (complexity < 7) return 'claude-3.5-sonnet';   // $3.00/M
-  return 'claude-3-opus';                           // $15.00/M
+  // Map tiers to current model IDs in config; check prices on the pricing page
+  if (complexity < 3) return SMALL_MODEL_ID;
+  if (complexity < 7) return MEDIUM_MODEL_ID;
+  return LARGE_MODEL_ID;
 }
 ```
 
@@ -118,19 +114,19 @@ After (500 tokens):
 
 ### Step 4: Projected Savings
 
-I'll provide a comparison:
+I'll provide a comparison like this (illustrative numbers only; your report uses your usage and current prices):
 
 ```
-## Cost Optimization Report
+## Cost Optimization Report (illustrative)
 
 ### Current State
 - Monthly requests: 30,000
-- Model: claude-3.5-sonnet (all requests)
+- Model: one mid-tier model for all requests
 - Monthly cost: $405
 
 ### Optimized State
 - Prompt caching: -$180 (repeated system prompts)
-- Model routing: -$90 (60% routed to Haiku)
+- Model routing: -$90 (60% routed to a smaller model)
 - Prompt optimization: -$40 (25% shorter prompts)
 
 ### Projected Monthly Cost: $95
@@ -139,13 +135,13 @@ I'll provide a comparison:
 
 ## Quick Wins
 
-| Action | Effort | Savings |
-|--------|--------|---------|
-| Enable prompt caching | Low | 50-90% |
-| Use Haiku for simple tasks | Low | 40-70% |
-| Shorten system prompts | Medium | 20-30% |
-| Use Batch API for async | Medium | 50% |
-| Implement semantic caching | High | 60-80% |
+| Action | Effort | Applies when |
+|--------|--------|--------------|
+| Enable prompt caching | Low | Large prefixes repeat across calls |
+| Use a smaller model for simple tasks | Low | Evals show quality holds |
+| Shorten system prompts | Medium | Prompts carry unused instructions |
+| Use Batch API for async work | Medium | Results can wait |
+| Implement semantic caching | High | Many near-duplicate queries |
 
 ---
 

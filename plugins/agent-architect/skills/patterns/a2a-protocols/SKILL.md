@@ -24,14 +24,15 @@ Different agent frameworks:
 
 **Solution**: Standard protocols for agent communication.
 
-## Protocol Landscape (2026)
+## Protocol Landscape
 
-| Protocol | Purpose | Adoption |
-|----------|---------|----------|
-| **MCP** (Model Context Protocol) | Tool/resource sharing | High (Anthropic-backed) |
-| **A2A** (Agent-to-Agent) | Agent coordination | Growing |
-| **OpenAI Agents Protocol** | Agent invocation | OpenAI ecosystem |
-| **Custom REST/gRPC** | Point-to-point | Common |
+| Protocol | Purpose | Governance |
+|----------|---------|------------|
+| **MCP** (Model Context Protocol) | Agent ↔ tools, resources, prompts | Created by Anthropic; donated in Dec 2025 to the Agentic AI Foundation (a Linux Foundation directed fund) |
+| **A2A** (Agent2Agent) | Agent ↔ agent task delegation and discovery | Created by Google; hosted by the Linux Foundation since June 2025 |
+| **Custom REST/gRPC** | Point-to-point | Your own contracts |
+
+MCP and A2A are complementary: MCP connects an agent to tools and data; A2A connects agents to each other. Specs: https://modelcontextprotocol.io/specification and https://a2a-protocol.org.
 
 ## MCP Integration
 
@@ -88,27 +89,28 @@ if __name__ == "__main__":
 ### Connecting Agent to MCP
 
 ```python
+# pip install mcp langchain-mcp-adapters langchain
 from mcp import ClientSession, StdioServerParameters
-from langchain_mcp import MCPToolkit
+from mcp.client.stdio import stdio_client
+from langchain_mcp_adapters.tools import load_mcp_tools
+from langchain.agents import create_agent
 
-async def create_mcp_agent():
-    """Create agent with MCP tools."""
+async def run_mcp_agent(question: str):
+    """Run an agent whose tools come from an MCP server."""
 
-    # Connect to MCP server
     server_params = StdioServerParameters(
         command="python",
         args=["mcp_server.py"]
     )
 
-    async with ClientSession(server_params) as session:
-        # Get tools from MCP
-        toolkit = MCPToolkit(session=session)
-        tools = toolkit.get_tools()
+    # The MCP session must stay open while the agent uses its tools
+    async with stdio_client(server_params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await load_mcp_tools(session)
 
-        # Create LangChain agent with MCP tools
-        agent = create_react_agent(llm, tools)
-
-        return agent
+            agent = create_agent(llm, tools)
+            return await agent.ainvoke({"messages": [{"role": "user", "content": question}]})
 ```
 
 ## Agent-to-Agent Communication

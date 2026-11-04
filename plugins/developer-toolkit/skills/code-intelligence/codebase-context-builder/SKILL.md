@@ -266,10 +266,10 @@ Requirements:
 
 ## Optimizing Context Size
 
-### Token Budget Guidelines (2026)
-- Claude: 200K context, but 10-20K is optimal for speed
-- GPT-4: 128K context
-- Keep routine context under 5K tokens
+### Token Budget Guidelines
+- Context windows differ by model and change between releases; check the provider's models page for the current limit
+- A large window is a ceiling, not a target: more context costs more, is slower, and can bury the relevant parts
+- Keep routine always-loaded context (like CLAUDE.md) short and point to details instead of inlining them
 
 ### Strategies
 1. **Summarize large files** instead of including full content

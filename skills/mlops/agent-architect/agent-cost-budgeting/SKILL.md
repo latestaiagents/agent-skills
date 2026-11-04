@@ -29,42 +29,28 @@ interface CostModel {
   cacheCostPer1K?: number; // $ per 1000 cached tokens (if supported)
 }
 
+// Prices change often. Load them from config that you refresh from each
+// provider's pricing page (e.g. https://platform.claude.com/docs/en/about-claude/pricing).
+// The IDs and numbers below are PLACEHOLDERS to illustrate the arithmetic,
+// not current prices. Map each tier to a current model ID you have verified.
 const COST_MODELS: Record<string, CostModel> = {
-  'claude-opus-4-6': {
-    provider: 'anthropic',
-    model: 'claude-opus-4-6',
-    inputCostPer1K: 0.015,
-    outputCostPer1K: 0.075
+  'small-model': {
+    provider: 'example',
+    model: 'SMALL_MODEL_ID',
+    inputCostPer1K: 0.001,
+    outputCostPer1K: 0.005
   },
-  'claude-sonnet-4-6': {
-    provider: 'anthropic',
-    model: 'claude-sonnet-4-6',
+  'medium-model': {
+    provider: 'example',
+    model: 'MEDIUM_MODEL_ID',
     inputCostPer1K: 0.003,
     outputCostPer1K: 0.015
   },
-  'claude-haiku-4-5': {
-    provider: 'anthropic',
-    model: 'claude-haiku-4-5',
-    inputCostPer1K: 0.00025,
-    outputCostPer1K: 0.00125
-  },
-  'gpt-4-turbo': {
-    provider: 'openai',
-    model: 'gpt-4-turbo',
-    inputCostPer1K: 0.01,
-    outputCostPer1K: 0.03
-  },
-  'gpt-4o': {
-    provider: 'openai',
-    model: 'gpt-4o',
+  'large-model': {
+    provider: 'example',
+    model: 'LARGE_MODEL_ID',
     inputCostPer1K: 0.005,
-    outputCostPer1K: 0.015
-  },
-  'gpt-4o-mini': {
-    provider: 'openai',
-    model: 'gpt-4o-mini',
-    inputCostPer1K: 0.00015,
-    outputCostPer1K: 0.0006
+    outputCostPer1K: 0.025
   }
 };
 
@@ -229,18 +215,18 @@ class CostAwareAgent {
 
     // Use cheaper models when budget is tight
     if (remaining < 0.10) {
-      return 'gpt-4o-mini'; // Cheapest
+      return 'small-model'; // Cheapest tier
     }
 
     if (remaining < 0.50 || complexity === 'low') {
-      return 'claude-haiku-4-5';
+      return 'small-model';
     }
 
     if (remaining < 2.00 || complexity === 'medium') {
-      return 'claude-sonnet-4-6';
+      return 'medium-model';
     }
 
-    return 'claude-opus-4-6'; // Full power when budget allows
+    return 'large-model'; // Full power when budget allows
   }
 
   private handleBudgetExceeded(task: string, estimate: number): Result {
@@ -349,7 +335,7 @@ async function callWithCaching(messages: Message[]): Promise<Response> {
   });
 
   return anthropic.messages.create({
-    model: 'claude-sonnet-4-6',
+    model: MODEL_ID, // a current model ID from the provider's models page
     messages: cachedMessages
   });
 }
@@ -363,9 +349,9 @@ function routeToOptimalModel(task: string, budget: number): string {
 
   // Complexity vs cost matrix
   const modelMatrix = {
-    simple: ['gpt-4o-mini', 'claude-haiku-4-5'],
-    medium: ['claude-sonnet-4-6', 'gpt-4o'],
-    complex: ['claude-opus-4-6', 'gpt-4-turbo']
+    simple: ['small-model'],
+    medium: ['medium-model', 'small-model'],
+    complex: ['large-model', 'medium-model']
   };
 
   const candidates = modelMatrix[complexity];
@@ -397,7 +383,7 @@ async function compressContext(
 
   // Use cheap model to summarize
   const summary = await llm.complete({
-    model: 'gpt-4o-mini',
+    model: COST_MODELS['small-model'].model,
     messages: [{
       role: 'user',
       content: `Summarize this context in under ${targetTokens} tokens, preserving key information:\n\n${context}`

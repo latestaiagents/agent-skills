@@ -134,19 +134,19 @@ const codeReviewSystem: AgentSystem = {
     {
       name: 'syntax-checker',
       role: 'Validate code syntax and formatting',
-      model: 'claude-3-haiku',  // Fast, cheap
+      model: SMALL_MODEL_ID,  // Fast, cheap tier (current ID from config)
       tools: ['lint', 'format']
     },
     {
       name: 'security-reviewer',
       role: 'Check for security vulnerabilities',
-      model: 'claude-3.5-sonnet',  // Balanced
+      model: MEDIUM_MODEL_ID,  // Balanced tier
       tools: ['security-scan', 'dependency-check']
     },
     {
       name: 'logic-reviewer',
       role: 'Review business logic and architecture',
-      model: 'claude-3-opus',  // Deep reasoning
+      model: LARGE_MODEL_ID,  // Most capable tier
       tools: ['codebase-search', 'test-runner']
     }
   ]

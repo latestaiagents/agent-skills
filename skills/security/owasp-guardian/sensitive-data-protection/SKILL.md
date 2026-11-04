@@ -7,7 +7,9 @@ description: |
   data at rest, data in transit, GDPR, compliance, data masking.
 ---
 
-# Sensitive Data Protection (OWASP A03)
+# Sensitive Data Protection (OWASP Top 10:2017 A03)
+
+> **OWASP numbering:** "A03" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A04:2025 Cryptographic Failures**.
 
 **Protect sensitive data in transit and at rest through proper encryption, masking, and access controls.**
 

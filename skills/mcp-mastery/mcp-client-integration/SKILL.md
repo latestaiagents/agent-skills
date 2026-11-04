@@ -23,7 +23,7 @@ description: |
 |---|---|
 | Claude Desktop (macOS) | `~/Library/Application Support/Claude/claude_desktop_config.json` |
 | Claude Desktop (Windows) | `%APPDATA%\Claude\claude_desktop_config.json` |
-| Claude Code | `~/.claude/settings.json` (user) or `.mcp.json` (project) |
+| Claude Code | `~/.claude.json` (user and local scope) or `.mcp.json` (project scope); add with `claude mcp add` |
 | Cursor | `~/.cursor/mcp.json` (user) or `.cursor/mcp.json` (project) |
 
 ## Declarative Install — stdio Server
@@ -31,33 +31,28 @@ description: |
 ```json
 {
   "mcpServers": {
-    "github": {
+    "filesystem": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_TOKEN": "${GITHUB_TOKEN}"
-      }
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/me/projects"]
     }
   }
 }
 ```
 
-## Declarative Install — HTTP/SSE Server
+## Declarative Install — Remote (Streamable HTTP) Server
 
 ```json
 {
   "mcpServers": {
     "linear": {
-      "url": "https://mcp.linear.app/sse",
-      "headers": {
-        "Authorization": "Bearer ${LINEAR_TOKEN}"
-      }
+      "type": "http",
+      "url": "https://mcp.linear.app/mcp"
     }
   }
 }
 ```
 
-Claude Code supports OAuth: omit `headers` and you'll be prompted to authenticate in-browser on first tool call.
+Claude Code supports OAuth for remote servers: with no `headers`, authenticate from `/mcp` in a browser. For servers that take a static token, add `"headers": { "Authorization": "Bearer ${TOKEN}" }` (Claude Code expands `${VAR}` and `${VAR:-default}` in `command`, `args`, `env`, `url`, and `headers`). The legacy SSE transport (`"type": "sse"`, often a `/sse` URL) is deprecated; prefer a server's Streamable HTTP endpoint.
 
 ## Project-Scoped Config
 
@@ -68,7 +63,7 @@ Check a `.mcp.json` into the repo so teammates auto-inherit the right servers:
   "mcpServers": {
     "postgres-dev": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://localhost/dev"]
+      "args": ["-y", "@bytebase/dbhub", "--dsn", "${DEV_DATABASE_URL:-postgresql://readonly@localhost:5432/dev}"]
     }
   }
 }
@@ -84,8 +79,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const transport = new StdioClientTransport({
   command: "npx",
-  args: ["-y", "@modelcontextprotocol/server-github"],
-  env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN! },
+  args: ["-y", "@modelcontextprotocol/server-filesystem", "/Users/me/projects"],
 });
 
 const client = new Client({ name: "my-app", version: "1.0.0" });
@@ -93,8 +87,8 @@ await client.connect(transport);
 
 const tools = await client.listTools();
 const result = await client.callTool({
-  name: "create_issue",
-  arguments: { repo: "owner/repo", title: "Bug", body: "..." },
+  name: "list_directory",
+  arguments: { path: "/Users/me/projects" },
 });
 ```
 
@@ -104,42 +98,51 @@ const result = await client.callTool({
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const transport = new StreamableHTTPClientTransport(
-  new URL("https://mcp.example.com"),
+  new URL("https://mcp.example.com/mcp"),
   { requestInit: { headers: { Authorization: `Bearer ${token}` } } },
 );
 await client.connect(transport);
 ```
 
-## Using MCP with the Claude Agent SDK
+## Using MCP from the Claude Messages API (MCP connector)
+
+The Messages API can call a **remote** MCP server for you (beta). Declare the server in `mcp_servers` and enable it with a matching `mcp_toolset` entry in `tools`; one without the other is rejected.
 
 ```ts
 import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic();
 
 const response = await client.beta.messages.create({
-  model: "claude-sonnet-4-6",
+  model: MODEL_ID, // a current model ID that supports the MCP connector
   max_tokens: 4096,
+  betas: ["mcp-client-2025-11-20"],
   mcp_servers: [
-    { type: "url", url: "https://mcp.linear.app/sse", name: "linear" },
+    {
+      type: "url",
+      url: "https://mcp.example.com/mcp",
+      name: "example",
+      authorization_token: process.env.EXAMPLE_MCP_TOKEN,
+    },
   ],
-  messages: [{ role: "user", content: "List my open Linear issues" }],
+  tools: [{ type: "mcp_toolset", mcp_server_name: "example" }],
+  messages: [{ role: "user", content: "What tools do you have available?" }],
 });
 ```
 
-The SDK handles tool-use loop internally.
+The API runs the MCP tool calls server-side and returns `mcp_tool_use` / `mcp_tool_result` blocks. Check the MCP connector docs for the current beta header (newer headers add features such as tool-list pinning) and supported models: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector. The Claude Agent SDK is a separate product with its own `mcpServers` option.
 
 ## Debugging Connection Failures
 
 1. **Check stderr** — Claude Desktop logs MCP server stderr to `~/Library/Logs/Claude/mcp*.log`. Tail it while restarting the client
-2. **Run the command manually** — if `npx -y @modelcontextprotocol/server-github` fails in your terminal, it'll fail for Claude
+2. **Run the command manually** — if `npx -y @modelcontextprotocol/server-filesystem /tmp` fails in your terminal, it'll fail for Claude
 3. **Absolute paths** — `command: "node"` depends on PATH; prefer `command: "/usr/local/bin/node"` or `npx`
 4. **Env var substitution** — Claude Desktop doesn't expand `${VAR}` in all fields; inline the value or use an env manager
 5. **Tool list empty?** — the server connected but registered no tools. Check server logs for schema validation errors
 
 ## Best Practices
 
-1. Prefer `npx -y` over local installs — updates flow automatically
-2. Pin versions (`@modelcontextprotocol/server-github@1.2.3`) for production CI
+1. Prefer vendor-hosted remote servers or packages published by the vendor; check that an npm package exists and is not deprecated before adding it
+2. Pin versions (`@modelcontextprotocol/server-filesystem@<version>`) for production CI; unpinned `npx -y` runs whatever is latest
 3. Use project-scoped `.mcp.json` for team-shared servers, user-scoped for personal ones
 4. Never put secrets in committed config — use env var interpolation or OS keychain
 5. When a server misbehaves, start with MCP Inspector before blaming the client

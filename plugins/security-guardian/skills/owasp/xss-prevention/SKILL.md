@@ -7,7 +7,9 @@ description: |
   template injection, script injection, sanitize HTML, escape output.
 ---
 
-# XSS Prevention (OWASP A07)
+# XSS Prevention (OWASP Top 10:2017 A07)
+
+> **OWASP numbering:** "A07" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A05:2025 Injection (which includes CWE-79, XSS)**.
 
 **Prevent Cross-Site Scripting attacks by properly encoding output and sanitizing user input.**
 

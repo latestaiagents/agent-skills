@@ -22,7 +22,7 @@ description: |
 ### 1. Fixed-Size Chunking
 
 ```python
-from langchain.text_splitter import CharacterTextSplitter
+from langchain_text_splitters import CharacterTextSplitter
 
 splitter = CharacterTextSplitter(
     chunk_size=1000,
@@ -38,7 +38,7 @@ chunks = splitter.split_text(document)
 ### 2. Recursive Character Splitting
 
 ```python
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=1000,
@@ -72,7 +72,7 @@ chunks = splitter.split_text(document)
 
 #### Markdown
 ```python
-from langchain.text_splitter import MarkdownHeaderTextSplitter
+from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 headers = [
     ("#", "h1"),
@@ -85,7 +85,7 @@ chunks = splitter.split_text(markdown_doc)
 
 #### Code
 ```python
-from langchain.text_splitter import Language, RecursiveCharacterTextSplitter
+from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 
 splitter = RecursiveCharacterTextSplitter.from_language(
     language=Language.PYTHON,
@@ -97,7 +97,7 @@ chunks = splitter.split_documents(code_docs)
 
 #### HTML
 ```python
-from langchain.text_splitter import HTMLHeaderTextSplitter
+from langchain_text_splitters import HTMLHeaderTextSplitter
 
 splitter = HTMLHeaderTextSplitter(
     headers_to_split_on=[("h1", "h1"), ("h2", "h2"), ("h3", "h3")]

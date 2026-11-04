@@ -7,7 +7,9 @@ description: |
   privilege escalation, IDOR, direct object reference, role check, can user access.
 ---
 
-# Access Control Audit (OWASP A05)
+# Access Control Audit (OWASP Top 10:2017 A05)
+
+> **OWASP numbering:** "A05" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A01:2025 Broken Access Control**.
 
 **Detect and fix broken access control vulnerabilities including IDOR, privilege escalation, and missing authorization checks.**
 

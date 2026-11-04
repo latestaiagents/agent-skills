@@ -1,7 +1,7 @@
 {
   "name": "devops-sre",
-  "version": "1.0.0",
-  "description": "Complete DevOps/SRE toolkit: incident response, observability, reliability engineering, on-call management, and automation. The most comprehensive open-source DevOps plugin available.",
+  "version": "2.0.0",
+  "description": "DevOps/SRE plugin: incident response, runbooks, on-call, Kubernetes troubleshooting, observability, SLOs. 8 skills + 6 commands. MCP servers: Datadog, PagerDuty, GitHub (each needs your own account).",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"
@@ -21,8 +21,12 @@
     "datadog",
     "pagerduty"
   ],
-  "category": "DevOps & SRE",
-  "skills": "./skills",
-  "commands": "./commands",
-  "mcp": "./.mcp.json"
+  "skills": [
+    "./skills/automation",
+    "./skills/incident-response",
+    "./skills/observability",
+    "./skills/on-call",
+    "./skills/reliability"
+  ],
+  "commands": "./commands"
 }

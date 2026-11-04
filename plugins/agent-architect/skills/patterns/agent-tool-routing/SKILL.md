@@ -299,34 +299,31 @@ class MCPToolProvider {
 
 ### MCP Configuration
 
+Example `.mcp.json` (Claude Code format; other clients use similar shapes):
+
 ```json
 {
   "mcpServers": {
     "github": {
-      "command": "npx",
-      "args": ["-y", "@anthropic/mcp-github"],
-      "env": {
-        "GITHUB_TOKEN": "${GITHUB_TOKEN}"
-      }
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/"
     },
     "filesystem": {
       "command": "npx",
-      "args": ["-y", "@anthropic/mcp-filesystem"],
-      "env": {
-        "ALLOWED_PATHS": "/Users/dev/projects"
-      }
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/dev/projects"]
     },
     "database": {
-      "transport": "http",
+      "type": "http",
       "url": "http://localhost:3001/mcp",
-      "auth": {
-        "type": "bearer",
-        "token": "${DB_MCP_TOKEN}"
+      "headers": {
+        "Authorization": "Bearer ${DB_MCP_TOKEN}"
       }
     }
   }
 }
 ```
+
+The filesystem server only allows the directories passed as arguments. Prefer vendor-hosted remote servers (OAuth) over local packages with long-lived tokens.
 
 ## Tool Execution
 

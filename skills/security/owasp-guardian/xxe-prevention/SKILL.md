@@ -7,7 +7,9 @@ description: |
   XML bomb, billion laughs, XSLT.
 ---
 
-# XXE Prevention (OWASP A04)
+# XXE Prevention (OWASP Top 10:2017 A04)
+
+> **OWASP numbering:** "A04" is the OWASP Top 10:**2017** category number. In the current [OWASP Top 10:2025](https://top10.owasp.org/2025/), this topic falls under **A02:2025 Security Misconfiguration (which includes CWE-611, XXE)**.
 
 **Prevent XML External Entity attacks by safely configuring XML parsers and validating XML input.**
 

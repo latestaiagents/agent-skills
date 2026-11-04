@@ -80,7 +80,7 @@ The fewest lines of code that demonstrate the thing:
 
 ```ts
 const response = await client.messages.create({
-  model: "claude-sonnet-4-6",
+  model: MODEL, // a current model ID from config
   tools: [{ type: "memory_20250818", name: "memory" }],
   messages: [...],
 });
