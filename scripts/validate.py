@@ -12,7 +12,7 @@ Checks:
   3. .claude-plugin/marketplace.json and every plugin.json parse as JSON.
   4. Every marketplace `source` and every declared `skills` path exists.
   5. Plugin copies of skills/ content are byte-identical to the canonical file
-     (see "Canonical sources" in CLAUDE.md). Known divergent pairs are reported, not failed.
+     (see "Canonical sources" in CLAUDE.md).
 Prints counts derived from the tree. Exits 1 on any error.
 """
 import json
@@ -24,16 +24,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 os.chdir(ROOT)
 errors: list[str] = []
-notes: list[str] = []
 
 # Plugin copies that must stay identical to their canonical skills/ source.
 SYNCED_COPIES = {
     "plugins/developer-toolkit/skills": "skills/developer",
     "plugins/agent-architect/skills": "skills/mlops/agent-architect",
     "plugins/security-guardian/skills": "skills/security",
+    "plugins/rag-architect/skills": "skills/rag-architect",
 }
-# Plugin skills that are a separate write-up of a same-named canonical skill.
-DIVERGENT_COPIES = {"plugins/rag-architect/skills": "skills/rag-architect"}
 
 
 def frontmatter(path: Path) -> dict[str, str] | None:
@@ -124,8 +122,6 @@ for copy_dir, canon_dir in SYNCED_COPIES.items():
             errors.append(f"{f}: no canonical skill named `{name}` in {canon_dir}")
         elif src.read_bytes() != f.read_bytes():
             errors.append(f"{f}: differs from canonical {src} (copy the canonical file)")
-for copy_dir, canon_dir in DIVERGENT_COPIES.items():
-    notes.append(f"{copy_dir}: {len(skill_files(copy_dir))} skills are separate write-ups of {canon_dir} (not synced)")
 
 # Counts
 cmd_root = len(list(Path("commands").glob("*.md")))
@@ -136,8 +132,6 @@ print(f"Plugin skills (plugins/):  {len(skill_files('plugins'))}")
 print(f"Commands: {cmd_root} root + {cmd_plugins} in plugins")
 if market:
     print(f"Marketplace entries: {len(market.get('plugins', []))}")
-for n in notes:
-    print(f"note: {n}")
 for e in errors:
     print(f"error: {e}")
 sys.exit(1 if errors else 0)

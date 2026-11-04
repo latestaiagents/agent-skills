@@ -317,7 +317,7 @@
     {
       "name": "rag-architect",
       "source": "./skills/rag-architect",
-      "description": "Retrieval-augmented generation: hybrid retrieval, chunking, GraphRAG, agentic and corrective RAG, evaluation, production checklist. 7 skills (canonical versions; the rag-plugin bundle carries separate, shorter write-ups).",
+      "description": "Retrieval-augmented generation: hybrid retrieval, chunking, GraphRAG, agentic and corrective RAG, evaluation, production checklist. 7 skills. Same skills as the rag-plugin plugin, without its commands and MCP server.",
       "version": "2.0.0",
       "author": {
         "name": "latestaiagents"
@@ -364,7 +364,7 @@
     {
       "name": "rag-plugin",
       "source": "./plugins/rag-architect",
-      "description": "RAG plugin: chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation. 7 skills + 3 commands. MCP server: Pinecone (needs your API key).",
+      "description": "RAG plugin: the 7 rag-architect skills (chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation, production checklist) + 3 commands. MCP server: Pinecone (needs your API key).",
       "version": "2.0.0",
       "author": {
         "name": "latestaiagents"

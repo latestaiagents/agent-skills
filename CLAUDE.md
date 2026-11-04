@@ -45,10 +45,10 @@ agent-skills/
 | `plugins/developer-toolkit/skills` | `skills/developer` | Byte-identical; edit `skills/` then copy |
 | `plugins/agent-architect/skills` | `skills/mlops/agent-architect` | Byte-identical; edit `skills/` then copy |
 | `plugins/security-guardian/skills` | `skills/security` (all 16) | Byte-identical; edit `skills/` then copy |
-| `plugins/rag-architect/skills` | `skills/rag-architect` | Separate, shorter write-ups; not synced (open question: consolidate) |
+| `plugins/rag-architect/skills` | `skills/rag-architect` | Byte-identical; edit `skills/` then copy |
 | `plugins/devops-sre`, `plugins/qa-testing`, `plugins/hr-people-ops` | none | Only exist in the plugin |
 
-`scripts/validate.py` fails if a synced copy differs from its canonical file.
+`scripts/validate.py` fails if a plugin copy differs from its canonical file.
 
 ## Creating a New Skill
 

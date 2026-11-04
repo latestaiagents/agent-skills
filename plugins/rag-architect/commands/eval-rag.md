@@ -45,33 +45,26 @@ Track operational performance:
 
 ## Quick Evaluation
 
+Use the `rag-evaluation` skill for the full code. In short:
+
+- **Retrieval:** compute recall@k, precision@k, MRR, and NDCG from the document IDs your retriever returns against labeled relevant IDs (no LLM needed).
+- **Generation:** score faithfulness, context precision, and context recall with RAGAS. As documented at the time of writing (RAGAS 0.4.x), new projects use the classes in `ragas.metrics.collections` with an LLM from `ragas.llms.llm_factory`; check https://docs.ragas.io for the version you install.
+
 ```python
-from ragas import evaluate
-from ragas.metrics import faithfulness, answer_relevancy
+from openai import AsyncOpenAI
+from ragas.llms import llm_factory
+from ragas.metrics.collections import Faithfulness
 
-# Prepare data
-eval_data = {
-    "question": [...],
-    "answer": [...],
-    "contexts": [...],
-    "ground_truth": [...]
-}
-
-# Run evaluation
-results = evaluate(Dataset.from_dict(eval_data),
-                   metrics=[faithfulness, answer_relevancy])
-print(results)
+judge = llm_factory(CHAT_MODEL, client=AsyncOpenAI())  # CHAT_MODEL from your config
+result = await Faithfulness(llm=judge).ascore(
+    user_input=question, response=answer, retrieved_contexts=contexts
+)
+print(result.value)
 ```
 
-## Benchmark Targets
+## Targets
 
-| Metric | Good | Great |
-|--------|------|-------|
-| Recall@5 | >0.7 | >0.85 |
-| MRR | >0.6 | >0.75 |
-| Faithfulness | >3.5/5 | >4.0/5 |
-| Relevance | >3.5/5 | >4.0/5 |
-| Latency p95 | <2s | <500ms |
+There are no universal benchmark targets. Record a baseline on your own labeled dataset, set targets per metric from it, and treat drops below the baseline as regressions.
 
 ## Output
 
