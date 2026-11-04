@@ -44,11 +44,11 @@ agent-skills/
 |-------------|------------------|------|
 | `plugins/developer-toolkit/skills` | `skills/developer` | Byte-identical; edit `skills/` then copy |
 | `plugins/agent-architect/skills` | `skills/mlops/agent-architect` | Byte-identical; edit `skills/` then copy |
-| `plugins/security-guardian/skills` | `skills/security` (10 of 16) | Byte-identical; edit `skills/` then copy |
-| `plugins/rag-architect/skills` | `skills/rag-architect` | Separate, shorter write-ups; not synced (open question: consolidate) |
+| `plugins/security-guardian/skills` | `skills/security` (all 16) | Byte-identical; edit `skills/` then copy |
+| `plugins/rag-architect/skills` | `skills/rag-architect` | Byte-identical; edit `skills/` then copy |
 | `plugins/devops-sre`, `plugins/qa-testing`, `plugins/hr-people-ops` | none | Only exist in the plugin |
 
-`scripts/validate.py` fails if a synced copy differs from its canonical file.
+`scripts/validate.py` fails if a plugin copy differs from its canonical file.
 
 ## Creating a New Skill
 
@@ -123,7 +123,7 @@ Add an entry to `.claude-plugin/marketplace.json` and add the suite path to the 
   "name": "suite-name",
   "source": "./skills/suite-name",
   "description": "What it covers. N skills.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": { "name": "latestaiagents" },
   "homepage": "https://github.com/latestaiagents/agent-skills",
   "repository": "https://github.com/latestaiagents/agent-skills",
@@ -196,4 +196,4 @@ npx skills add ./ --skill <skill-name>
 
 ## Version
 
-Current version: 2.0.0. See [CHANGELOG.md](CHANGELOG.md) and [RELEASING.md](RELEASING.md).
+Current version: 2.1.0. See [CHANGELOG.md](CHANGELOG.md) and [RELEASING.md](RELEASING.md).

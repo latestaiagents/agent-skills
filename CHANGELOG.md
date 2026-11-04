@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-04
+
+### Changed
+
+- The `security-guardian` plugin now ships all 16 skills from `skills/security` as byte-identical copies (it previously carried 10). Plugin directories for `access-control-audit`, `broken-auth-detector`, and `dependency-vulnerability` were moved to match the canonical layout; skill names are unchanged.
+- The `rag-plugin` plugin now ships byte-identical copies of the 7 `skills/rag-architect` skills instead of separate, shorter write-ups. `scripts/validate.py` checks them as synced copies.
+- RAG skills consolidated. Material that only the plugin versions had was folded into the canonical skills after checking it against current docs:
+  - `agentic-rag`: retrieval gate with structured output, adaptive retrieval with query expansion, synthesis with numbered citations, and guidance against `eval()`-style tools.
+  - `chunking-strategies`: `HTMLHeaderTextSplitter`, LangChain `ParentDocumentRetriever` (from `langchain-classic`), metadata enrichment with content hashes, and a structural checklist for chunks.
+  - `corrective-rag`: structured relevance grades, the paper's "ambiguous" action (retrieved documents plus web results), per-document knowledge refinement, a query-rewrite alternative to web search, and CRAG evaluation (action and fallback rates, grader calibration).
+  - `graphrag-patterns`: entity normalization, schema-validated Cypher, path-based retrieval with `shortestPath`, graph expansion from entities in retrieved chunks.
+  - `hybrid-retrieval`: the exact-match failure example, Weaviate native hybrid search, notes on Pinecone hybrid weighting, and a retrieval evaluation function.
+  - `production-rag-checklist`: deletion and change detection, vector index and access-control checks, an API layer with timeouts, permission-aware cache keys with per-source invalidation, Prometheus alert rules, and go-live items (failover, runbook, feedback).
+  - `rag-evaluation`: ID-based precision@k and NDCG@k, an LLM-as-judge rubric, retrieval vs generation failure analysis, and a CI regression gate.
+- RAG skills updated to current APIs: LangChain 1.x `create_agent` instead of `AgentExecutor`, `langchain-tavily` instead of `TavilySearchResults`, `langchain-chroma`, Qdrant `RrfQuery`, Weaviate Python client v4, Cohere `ClientV2` with the rerank model read from config, RAGAS 0.4 `ragas.metrics.collections` metrics, and the Microsoft GraphRAG CLI in place of an invented Python API. Each RAG skill now has a References section.
+- `rag-plugin` commands: `/eval-rag` and `/build-rag` use current RAGAS and LangChain APIs; `/eval-rag` replaces fixed benchmark targets with baseline-derived targets.
+- All marketplace entries and plugin manifests are versioned 2.1.0.
+
+### Removed
+
+- From the RAG write-ups: unsourced score thresholds and benchmark targets (replaced by baseline-derived targets), a Pinecone `alpha` query argument that the API does not take, a Cypher pattern with a parameterized variable-length bound (not allowed in Cypher), a community-detection snippet that misused `hierarchical_leiden`'s return value, and an `eval()` calculator tool.
+
+### Fixed
+
+- Plugin READMEs now show the working install flow (`/plugin marketplace add` then `/plugin install <name>@latestaiagents`) instead of unsupported path-based commands.
+- RAG code samples: Cypher built from f-strings now uses parameters; `histogram_quantile` alert expressions use bucket rates; NDCG uses the ideal ranking of all relevant documents; a retrieval-gate substring check that matched "NO_RETRIEVE" as "RETRIEVE".
+
 ## [2.0.0] - 2026-11-04
 
 ### Added
@@ -53,6 +80,7 @@ Baseline for versioned releases, corresponding to commit `6120c55`. Some 1.x man
 - Claude Code plugins with commands and MCP configurations: devops-sre, rag-architect, security-guardian, agent-architect, developer-toolkit, hr-people-ops, qa-testing, and the marketplace manifest.
 - MCP Mastery, Claude 4.6 Features, Claude Agent SDK, Skills Authoring, and Evals packs (27 skills, 2026-04-16).
 
-[Unreleased]: https://github.com/latestaiagents/agent-skills/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/latestaiagents/agent-skills/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/latestaiagents/agent-skills/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/latestaiagents/agent-skills/compare/6120c55...v2.0.0
 [1.0.0]: https://github.com/latestaiagents/agent-skills/tree/6120c55

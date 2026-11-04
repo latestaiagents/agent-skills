@@ -67,15 +67,17 @@ Query → Cache Check → Hybrid Search → Rerank → Generate → Validate →
 
 **LangChain:**
 ```python
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma  # pip install langchain-chroma
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-from langchain.chains import RetrievalQA
 
 vectorstore = Chroma.from_documents(docs, OpenAIEmbeddings())
-qa = RetrievalQA.from_chain_type(
-    llm=ChatOpenAI(),
-    retriever=vectorstore.as_retriever()
-)
+retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
+llm = ChatOpenAI(model=CHAT_MODEL)  # CHAT_MODEL from your config
+
+def answer(question: str) -> str:
+    context = "\n\n".join(d.page_content for d in retriever.invoke(question))
+    prompt = f"Answer using only this context. If it is not there, say so.\n\n{context}\n\nQuestion: {question}"
+    return llm.invoke(prompt).content
 ```
 
 **LlamaIndex:**

@@ -72,6 +72,7 @@ Agentic RAG adds:
 > **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
 
 ```python
+import json
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -106,44 +107,49 @@ async def decompose_query(query: str, llm: ChatOpenAI) -> list[str]:
 
 ## Pattern 2: Tool-Based Routing
 
+In LangChain 1.x, `create_agent` replaces the older `AgentExecutor` / `create_openai_tools_agent` pair (those now live in the `langchain-classic` package). Each retrieval source becomes a tool; the tool docstring is what the model reads when it picks a source.
+
 ```python
-from langchain.agents import AgentExecutor, create_openai_tools_agent
-from langchain.tools import Tool
+from langchain.agents import create_agent
+from langchain.tools import tool
 
-# Define retrieval tools
-tools = [
-    Tool(
-        name="company_docs",
-        description="Search internal company documentation. Use for policies, procedures, internal info.",
-        func=lambda q: vector_store_company.similarity_search(q)
-    ),
-    Tool(
-        name="product_catalog",
-        description="Search product database. Use for product specs, pricing, availability.",
-        func=lambda q: sql_product_search(q)
-    ),
-    Tool(
-        name="web_search",
-        description="Search the web. Use for current events, external information.",
-        func=lambda q: tavily_search(q)
-    ),
-    Tool(
-        name="knowledge_graph",
-        description="Query knowledge graph. Use for relationships between entities.",
-        func=lambda q: graph_query(q)
-    ),
-]
+@tool
+def company_docs(query: str) -> str:
+    """Search internal company documentation. Use for policies, procedures, internal info."""
+    return format_docs(vector_store_company.similarity_search(query, k=5))
 
-# Create agent that routes to appropriate tools
-agent = create_openai_tools_agent(llm, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+@tool
+def product_catalog(query: str) -> str:
+    """Search the product database. Use for product specs, pricing, availability."""
+    return sql_product_search(query)  # parameterized, read-only queries only
 
-# Agent decides which tool(s) to use
-result = executor.invoke({
-    "input": "What's our return policy and how does it compare to Amazon's?"
-})
-# Agent uses: company_docs for policy, web_search for Amazon comparison
+@tool
+def web_search(query: str) -> str:
+    """Search the web. Use for current events and external information."""
+    return tavily_search(query)
+
+@tool
+def knowledge_graph(query: str) -> str:
+    """Query the knowledge graph. Use for relationships between entities."""
+    return graph_query(query)
+
+agent = create_agent(
+    model=ChatOpenAI(model=CHAT_MODEL),  # or a "provider:model" string
+    tools=[company_docs, product_catalog, web_search, knowledge_graph],
+    system_prompt=(
+        "Answer using the tools. Cite the source of every fact. "
+        "If no tool returns relevant information, say so instead of guessing."
+    ),
+)
+
+result = agent.invoke({"messages": [
+    {"role": "user", "content": "What's our return policy and how does it compare to Amazon's?"}
+]})
+answer = result["messages"][-1].content
+# Expected routing: company_docs for the policy, web_search for the comparison
 ```
+
+Give tools narrow, read-only capabilities. Do not expose a general `eval()` "calculator" or raw SQL execution: the model's tool input is untrusted text, and retrieved documents can carry prompt injection.
 
 ## Pattern 3: LangGraph Agentic RAG
 
@@ -327,13 +333,95 @@ def self_reflective_rag(query: str, retriever, llm, max_iterations: int = 3):
     return extract_answer(response.content)
 ```
 
+## Pattern 6: Retrieval Gate (Retrieve Only When Needed)
+
+Some questions (arithmetic, rewriting the user's own text, small talk) do not need retrieval. A cheap classification step skips the retriever for them. Use structured output instead of substring checks: `"RETRIEVE" in text` also matches `"NO_RETRIEVE"`.
+
+```python
+from typing import Literal
+from pydantic import BaseModel, Field
+
+class RetrievalDecision(BaseModel):
+    decision: Literal["retrieve", "no_retrieve"]
+    reason: str = Field(description="One sentence")
+
+gate = ChatOpenAI(model=CHAT_MODEL, temperature=0).with_structured_output(RetrievalDecision)
+
+def needs_retrieval(question: str) -> bool:
+    result = gate.invoke(
+        "Does answering this question require facts from our documents or current data? "
+        "Reasoning, math, or rewriting text the user supplied does not.\n\n"
+        f"Question: {question}"
+    )
+    return result.decision == "retrieve"
+```
+
+When in doubt, retrieve: a wrong `no_retrieve` produces an ungrounded answer, while a wrong `retrieve` only costs one retrieval call.
+
+## Pattern 7: Adaptive Retrieval (Expand When Results Are Weak)
+
+Check retrieval quality before generating. If the best result is weak, rephrase the query, retrieve again, deduplicate, and rerank.
+
+```python
+def adaptive_retrieve(query: str, vectorstore, min_score: float, k: int = 5) -> list:
+    """min_score is a threshold you calibrate on your own labeled queries."""
+    results = vectorstore.similarity_search_with_relevance_scores(query, k=k)
+
+    if not results or max(score for _, score in results) < min_score:
+        for alt in expand_query(query):          # LLM-generated rephrasings
+            results.extend(vectorstore.similarity_search_with_relevance_scores(alt, k=k))
+
+    docs = deduplicate([doc for doc, _ in results])
+    return rerank(query, docs)[:k]               # see hybrid-retrieval for rerankers
+
+def expand_query(query: str) -> list[str]:
+    llm = ChatOpenAI(model=CHAT_MODEL)
+    response = llm.invoke(
+        f"Write 3 alternative phrasings of this search query, one per line:\n{query}"
+    )
+    return [line.strip() for line in response.content.splitlines() if line.strip()][:3]
+```
+
+Relevance scores are not comparable across embedding models or vector stores, so set `min_score` from your own data rather than reusing a number from elsewhere.
+
+## Synthesis With Citations
+
+Whatever the pattern, the final step should number the retrieved passages and ask for citations, so a reader (or an evaluator) can check each claim:
+
+```python
+def synthesize(question: str, docs: list) -> str:
+    numbered = "\n\n".join(
+        f"[{i}] ({d.metadata.get('source', 'unknown')}) {d.page_content}"
+        for i, d in enumerate(docs, 1)
+    )
+    prompt = (
+        "Answer the question using only the numbered sources. Cite them as [1], [2]. "
+        "If the sources do not contain the answer, say so.\n\n"
+        f"Question: {question}\n\nSources:\n{numbered}"
+    )
+    return ChatOpenAI(model=CHAT_MODEL).invoke(prompt).content
+```
+
+## Patterns Summary
+
+| Pattern | When to Use | Complexity |
+|---------|------------|------------|
+| Retrieval gate | Mixed traffic where many questions need no documents | Low |
+| Adaptive retrieval | Retrieval quality varies by query | Medium |
+| Query decomposition | Multi-part or comparison questions | Medium |
+| Tool-based routing | Several data sources | High |
+| Reflection loop (LangGraph) | Research-style questions | High |
+
 ## Best Practices
 
-1. **Limit iterations** - Cap at 3-5 to prevent infinite loops
-2. **Parallelize sub-queries** - Use async for multiple retrievals
-3. **Cache intermediate results** - Don't re-retrieve same content
-4. **Track token usage** - Agentic loops can be expensive
-5. **Provide fallbacks** - If reflection fails, fall back to standard RAG
+1. **Start simple** - Add planning, routing, or reflection only when single-pass RAG fails on your eval set
+2. **Limit iterations** - Cap loops (the examples use 3) so a bad reflection cannot loop forever
+3. **Parallelize sub-queries** - Use async for multiple retrievals
+4. **Cache intermediate results** - Don't re-retrieve the same content
+5. **Log decisions** - Record which tools were called, why, and how many iterations ran
+6. **Validate outputs** - Models can claim a tool result they never received; check citations against retrieved sources
+7. **Track token usage** - Agentic loops multiply LLM calls
+8. **Provide fallbacks** - If planning or reflection fails to parse, fall back to standard RAG
 
 ## When to Use Agentic RAG
 
@@ -352,3 +440,10 @@ def self_reflective_rag(query: str, retriever, llm, max_iterations: int = 3):
 - **Quality**: can help on multi-hop or ambiguous queries; measure the gain on your own eval set before rolling it out
 
 Use agentic patterns selectively for complex queries, not for everything.
+
+## References
+
+- LangChain agents (`create_agent`, `@tool`): https://docs.langchain.com/oss/python/langchain/agents
+- LangChain v1 migration (`AgentExecutor` moved to `langchain-classic`): https://docs.langchain.com/oss/python/migrate/langchain-v1
+- LangGraph: https://docs.langchain.com/oss/python/langgraph/overview
+- Self-RAG paper (Asai et al., 2023): https://arxiv.org/abs/2310.11511

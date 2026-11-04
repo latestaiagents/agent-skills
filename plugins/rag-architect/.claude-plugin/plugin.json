@@ -1,7 +1,7 @@
 {
   "name": "rag-plugin",
-  "version": "2.0.0",
-  "description": "RAG plugin: chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation. 7 skills + 3 commands. MCP server: Pinecone (needs your API key).",
+  "version": "2.1.0",
+  "description": "RAG plugin: the 7 rag-architect skills (chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation, production checklist) + 3 commands. MCP server: Pinecone (needs your API key).",
   "author": {
     "name": "latestaiagents",
     "email": "hardikmer@outlook.com"

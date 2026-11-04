@@ -1,6 +1,6 @@
 {
   "name": "hr-people-ops",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "HR/People Ops plugin: job descriptions, interview question banks, performance reviews, compensation analysis, onboarding checklists, policy documents. 6 skills + 2 commands. No MCP servers.",
   "author": {
     "name": "latestaiagents",

@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Skills and Claude Code plugins for AI coding agents, organized by audience. Skill packs live under skills/ (canonical); plugins under plugins/ bundle copies of those skills with slash commands and MCP server configs.",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "plugins": [
     {
       "name": "latestaiagents-full",
       "source": "./",
       "description": "Every skill pack in this repository (109 skills) plus 10 slash commands: safety, Git, debugging, code intelligence, multi-agent architecture, LLMOps, RAG, security, MCP, Claude API features, Agent SDK, skills authoring, evals, design, SEO, and video. Does not include the plugins/ bundles.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -35,7 +35,7 @@
       "name": "safety",
       "source": "./skills/safety",
       "description": "Essential safety skills: confirmation protocols for destructive operations, database, migration, file, and Git safety. 5 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -58,7 +58,7 @@
       "name": "developer",
       "source": "./skills/developer",
       "description": "Developer skill packs in one install: Git mastery, code intelligence, and debug detective. 19 skills. Same skills as the developer-toolkit plugin, without its commands and MCP servers.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -83,7 +83,7 @@
       "name": "mlops",
       "source": "./skills/mlops",
       "description": "Agent architecture and LLMOps skills in one install: multi-agent patterns, LangGraph, cost, caching, rate limiting, audit logging, prompt-injection defenses, fallbacks. 20 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -107,7 +107,7 @@
       "name": "git-mastery",
       "source": "./skills/developer/git-mastery",
       "description": "Git workflows: merge conflicts, undoing mistakes, safe rebases, commit messages, branching strategy, history search. 6 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -130,7 +130,7 @@
       "name": "code-intelligence",
       "source": "./skills/developer/code-intelligence",
       "description": "AI-assisted coding workflows: context building, reviewing AI-generated code, refactoring, test generation, debugging, doc sync, code explanation. 7 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -153,7 +153,7 @@
       "name": "debug-detective",
       "source": "./skills/developer/debug-detective",
       "description": "Debugging workflows: error patterns, log forensics, stack traces, minimal reproductions, performance profiling, dependency conflicts. 6 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -176,7 +176,7 @@
       "name": "agent-architect",
       "source": "./skills/mlops/agent-architect",
       "description": "Multi-agent system design: supervisor and mesh patterns, handoffs, memory, tool routing, error recovery, cost budgets, testing, LangGraph, durable state, human-in-the-loop, checkpointing, A2A. 13 skills. Same skills as agent-plugin, without its commands.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -198,7 +198,7 @@
       "name": "llmops-guardian",
       "source": "./skills/mlops/llmops-guardian",
       "description": "Production LLM operations: token cost analysis, caching patterns, model routing, rate limiting, audit logging, prompt-injection defenses, fallback chains. 7 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -222,7 +222,7 @@
       "name": "ai-safety-guardrails",
       "source": "./skills/safety/ai-safety-guardrails",
       "description": "Mandatory confirmations for destructive operations, migration and database safety, file and Git safety. 5 skills (same as the safety entry).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -244,8 +244,8 @@
     {
       "name": "security",
       "source": "./skills/security",
-      "description": "Security skill packs in one install: OWASP-category skills and common security practices. 16 skills. Superset of the security-guardian plugin's 10 skills, without its commands and MCP server.",
-      "version": "2.0.0",
+      "description": "Security skill packs in one install: OWASP-category skills and common security practices. 16 skills. Same skills as the security-guardian plugin, without its commands and MCP server.",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -270,7 +270,7 @@
       "name": "owasp-guardian",
       "source": "./skills/security/owasp-guardian",
       "description": "Skills for OWASP Top 10 risk areas (organized by the 2017 list, each mapped to its 2025 category): injection, authentication, access control, XSS, misconfiguration, and more. 10 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -294,7 +294,7 @@
       "name": "common-security",
       "source": "./skills/security/common-security",
       "description": "Common security practices: API security, secrets detection, secure code review, CSRF, security headers, JWT. 6 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -317,8 +317,8 @@
     {
       "name": "rag-architect",
       "source": "./skills/rag-architect",
-      "description": "Retrieval-augmented generation: hybrid retrieval, chunking, GraphRAG, agentic and corrective RAG, evaluation, production checklist. 7 skills (canonical versions; the rag-plugin bundle carries separate, shorter write-ups).",
-      "version": "2.0.0",
+      "description": "Retrieval-augmented generation: hybrid retrieval, chunking, GraphRAG, agentic and corrective RAG, evaluation, production checklist. 7 skills. Same skills as the rag-plugin plugin, without its commands and MCP server.",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -342,7 +342,7 @@
       "name": "devops-sre",
       "source": "./plugins/devops-sre",
       "description": "DevOps/SRE plugin: incident response, runbooks, on-call, Kubernetes troubleshooting, observability, SLOs. 8 skills + 6 commands. MCP servers: Datadog, PagerDuty, GitHub (each needs your own account).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -364,8 +364,8 @@
     {
       "name": "rag-plugin",
       "source": "./plugins/rag-architect",
-      "description": "RAG plugin: chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation. 7 skills + 3 commands. MCP server: Pinecone (needs your API key).",
-      "version": "2.0.0",
+      "description": "RAG plugin: the 7 rag-architect skills (chunking, hybrid retrieval, GraphRAG, agentic and corrective RAG, evaluation, production checklist) + 3 commands. MCP server: Pinecone (needs your API key).",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -386,8 +386,8 @@
     {
       "name": "security-guardian",
       "source": "./plugins/security-guardian",
-      "description": "Security plugin: 10 of the 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For all 16 skills without commands, install the security entry.",
-      "version": "2.0.0",
+      "description": "Security plugin: all 16 security skills (OWASP-category and common practices) + 2 commands. MCP server: GitHub. For the same skills without commands or MCP, install the security entry.",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -409,7 +409,7 @@
       "name": "agent-plugin",
       "source": "./plugins/agent-architect",
       "description": "Multi-agent plugin: the 13 agent-architect skills + 2 commands (design-agent, debug-agent). No MCP servers.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -430,7 +430,7 @@
       "name": "developer-toolkit",
       "source": "./plugins/developer-toolkit",
       "description": "Developer plugin: the 19 developer skills + 2 commands. MCP servers: GitHub, Sentry, Linear, Atlassian (each needs your own account).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -452,7 +452,7 @@
       "name": "hr-people-ops",
       "source": "./plugins/hr-people-ops",
       "description": "HR/People Ops plugin: job descriptions, interview question banks, performance reviews, compensation analysis, onboarding checklists, policy documents. 6 skills + 2 commands. No MCP servers.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -474,7 +474,7 @@
       "name": "mcp-mastery",
       "source": "./skills/mcp-mastery",
       "description": "Model Context Protocol: server authoring, client integration, tool design, resources and prompts, authorization, transports, security. 7 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -499,7 +499,7 @@
       "name": "messages-api-features",
       "source": "./skills/messages-api-features",
       "description": "Use Claude API platform features correctly: thinking and effort, prompt caching, long context and context management, memory tool, code execution, web search and fetch, and computer use. Version-neutral guidance with links to the official docs. 7 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -526,7 +526,7 @@
       "name": "agent-sdk",
       "source": "./skills/claude-agent-sdk",
       "description": "Build agents with the Claude Agent SDK and Managed Agents: quickstart, streaming, Managed Agents API, session lifecycle, subagents. 5 skills. Formerly claude-agent-sdk.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -550,7 +550,7 @@
       "name": "skills-authoring",
       "source": "./skills/skills-authoring",
       "description": "Author agent skills that activate reliably: frontmatter, activation patterns, progressive disclosure, testing. 4 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -573,7 +573,7 @@
       "name": "evals",
       "source": "./skills/evals",
       "description": "Measure LLM quality: LLM-as-judge, eval dataset design, regression evals, golden sets, cost/quality tradeoffs. 5 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -597,7 +597,7 @@
       "name": "qa-testing",
       "source": "./plugins/qa-testing",
       "description": "QA/Testing plugin: test strategy, test writing, Playwright automation, API and performance testing. 6 skills + 3 commands. MCP servers: BrowserStack, Atlassian, GitHub (each needs your own account).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -619,7 +619,7 @@
       "name": "design-taste",
       "source": "./skills/design-taste",
       "description": "Avoid generic, template-looking UI. Audit pages for template defaults, set a visual direction from the product's subject, build typography and color systems, write specific copy, and keep a WCAG 2.2 AA baseline. Complements Anthropic's frontend-design skill. 5 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -647,7 +647,7 @@
       "name": "growth-seo",
       "source": "./skills/growth-seo",
       "description": "Technical SEO and AI search visibility without guesswork: technical SEO audit, AI crawler access by purpose (training, search, user fetch), an honest llms.txt assessment, programmatic SEO guardrails against Google spam policies, and a Product Hunt / Show HN launch checklist. 4 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },
@@ -677,7 +677,7 @@
       "name": "video-motion",
       "source": "./skills/video-motion",
       "description": "Plan, design, finish, and caption videos with agents: a production pipeline with a Remotion / HyperFrames / FFmpeg-only decision guide, motion design principles, tested FFmpeg post-production recipes, captions and transcription, and product demo videos. Works alongside the official Remotion and HyperFrames skills. 5 skills.",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "latestaiagents"
       },

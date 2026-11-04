@@ -80,14 +80,14 @@ The same commands work from your shell as `claude plugin marketplace add ...` an
 |--|--|--|
 | What | The canonical skill files, organized by audience | Claude Code plugins that bundle skills with slash commands and MCP server configs |
 | Install with | Skills CLI or Claude Code | Claude Code |
-| Content | 109 skills | 69 skills (copies or variants of `skills/` content, plus DevOps, QA, and HR skills that exist only here) + 20 commands |
+| Content | 109 skills | 75 skills (copies of `skills/` content, plus DevOps, QA, and HR skills that exist only here) + 20 commands |
 
 Overlaps, so you don't install the same thing twice:
 
 - `developer` (skill pack) and `developer-toolkit` (plugin) contain the same 19 skills; the plugin adds 2 commands and MCP servers.
 - `agent-architect` (skill pack) and `agent-plugin` (plugin) contain the same 13 skills; the plugin adds 2 commands.
-- `security` (skill pack, 16 skills) is a superset of `security-guardian` (plugin, 10 of those skills + 2 commands + a GitHub MCP server).
-- `rag-architect` (skill pack) and `rag-plugin` (plugin) cover the same 7 topics with separate write-ups; the skill pack has the longer versions.
+- `security` (skill pack, 16 skills) has the same skills as `security-guardian` (plugin: those 16 skills + 2 commands + a GitHub MCP server).
+- `rag-architect` (skill pack) and `rag-plugin` (plugin) contain the same 7 skills; the plugin adds 3 commands and a Pinecone MCP server.
 
 ---
 
@@ -309,7 +309,7 @@ Complements the official [Remotion](https://github.com/remotion-dev/skills) and 
 |--------|--------|----------|----------------------------|
 | `devops-sre` | 8 | 6 | Datadog, PagerDuty, GitHub |
 | `rag-plugin` | 7 | 3 | Pinecone |
-| `security-guardian` | 10 | 2 | GitHub |
+| `security-guardian` | 16 | 2 | GitHub |
 | `agent-plugin` | 13 | 2 | None |
 | `developer-toolkit` | 19 | 2 | GitHub, Sentry, Linear, Atlassian |
 | `hr-people-ops` | 6 | 2 | None |

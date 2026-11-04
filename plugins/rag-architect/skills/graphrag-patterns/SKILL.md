@@ -1,313 +1,382 @@
 ---
 name: graphrag-patterns
 description: |
-  Implement GraphRAG patterns combining knowledge graphs with retrieval for complex reasoning.
-  Use this skill when building RAG over interconnected data or needing relationship-aware retrieval.
-  Activate when: GraphRAG, knowledge graph, graph retrieval, entity relationships, Neo4j RAG, graph database, connected data.
+  Implement GraphRAG combining knowledge graphs with RAG for multi-hop reasoning.
+  Use this skill when building knowledge graph RAG, implementing multi-hop queries,
+  using Neo4j with RAG, or connecting entities across documents.
+  Activate when: GraphRAG, knowledge graph, multi-hop reasoning, Neo4j RAG,
+  entity extraction, relationship queries, graph database, connected data.
 ---
 
 # GraphRAG Patterns
 
-**Combine knowledge graphs with RAG for relationship-aware retrieval and reasoning.**
+**Combine knowledge graphs with RAG for complex reasoning over connected data.**
 
-## When to Use
+## When to Use GraphRAG vs Vector RAG
 
-- Data has rich entity relationships
-- Questions involve connections ("How is X related to Y?")
-- Need multi-hop reasoning across documents
-- Building over structured + unstructured data
-- Want explainable retrieval paths
+| Use Case | Vector RAG | GraphRAG |
+|----------|------------|----------|
+| Simple Q&A | ✅ | Overkill |
+| Factual lookup | ✅ | ✅ |
+| Multi-hop reasoning | ❌ | ✅ |
+| "How is X related to Y?" | ❌ | ✅ |
+| Entity relationships | ❌ | ✅ |
+| Compliance/audit trails | ❌ | ✅ |
+| Summarizing themes | ❌ | ✅ |
+| Explaining *why* items are connected | ❌ | ✅ (the path is the explanation) |
 
-## GraphRAG Architecture
+## Core Architecture
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                    Documents                              │
-└─────────────────────────┬────────────────────────────────┘
-                          │
-          ┌───────────────┼───────────────┐
-          │               │               │
-          ▼               ▼               ▼
-   ┌────────────┐  ┌────────────┐  ┌────────────┐
-   │   Entity   │  │   Vector   │  │    Text    │
-   │ Extraction │  │ Embeddings │  │   Chunks   │
-   └─────┬──────┘  └─────┬──────┘  └─────┬──────┘
-         │               │               │
-         ▼               │               │
-   ┌────────────┐        │               │
-   │  Knowledge │        │               │
-   │    Graph   │        │               │
-   └─────┬──────┘        │               │
-         │               │               │
-         └───────────────┼───────────────┘
-                         │
-                         ▼
-              ┌─────────────────────┐
-              │    Hybrid Index     │
-              │ (Graph + Vectors)   │
-              └──────────┬──────────┘
-                         │
-                         ▼
-              ┌─────────────────────┐
-              │   Graph-Aware RAG   │
-              └─────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                      User Query                              │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Query Analyzer                            │
+│         (Determine: vector, graph, or hybrid?)               │
+└─────────────────────────────────────────────────────────────┘
+                    │                    │
+          ┌────────┴────────┐  ┌────────┴────────┐
+          ▼                 ▼  ▼                 ▼
+┌─────────────────┐  ┌─────────────────┐
+│  Vector Search  │  │  Graph Traverse │
+│  (Semantic)     │  │  (Structured)   │
+└─────────────────┘  └─────────────────┘
+          │                    │
+          └────────┬──────────┘
+                   ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  Context Fusion                              │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    LLM Generation                            │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-## Building the Knowledge Graph
-
-### Entity & Relationship Extraction
+## Pattern 1: Entity Extraction → Knowledge Graph
 
 > **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
 
 ```python
+import json
+import re
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
+from neo4j import GraphDatabase
 
-EXTRACTION_PROMPT = """Extract entities and relationships from the text.
+# Step 1: Extract entities and relationships from documents
+EXTRACTION_PROMPT = """Extract entities and relationships from this text.
 
 Text: {text}
 
-Return JSON:
+Return JSON format:
 {{
   "entities": [
-    {{"name": "...", "type": "PERSON|ORG|PRODUCT|CONCEPT|...", "description": "..."}}
+    {{"name": "...", "type": "Person|Organization|Concept|Event|Location", "description": "..."}}
   ],
   "relationships": [
-    {{"source": "...", "target": "...", "type": "WORKS_FOR|USES|RELATED_TO|...", "description": "..."}}
+    {{"source": "...", "target": "...", "type": "WORKS_FOR|USES|PART_OF|RELATED_TO", "description": "..."}}
   ]
 }}
 """
 
-def extract_graph_elements(text: str) -> dict:
-    llm = ChatOpenAI(model=CHAT_MODEL, temperature=0)
+async def extract_knowledge(text: str, llm: ChatOpenAI) -> dict:
+    """Extract entities and relationships from text."""
     prompt = ChatPromptTemplate.from_template(EXTRACTION_PROMPT)
     chain = prompt | llm
-    result = chain.invoke({"text": text})
+    result = await chain.ainvoke({"text": text})
     return json.loads(result.content)
-```
 
-### Store in Neo4j
 
-```python
-from neo4j import GraphDatabase
+# Step 2: Normalize entity names so "AWS" and "Amazon Web Services" become one node
+ALIASES = {"aws": "Amazon Web Services", "amazon web services": "Amazon Web Services"}
 
-class GraphStore:
-    def __init__(self, uri, user, password):
+def normalize(name: str) -> str:
+    key = re.sub(r"\s+", " ", name).strip().lower()
+    return ALIASES.get(key, name.strip())
+
+
+# Step 3: Store in Neo4j
+# Cypher cannot take labels or relationship types as parameters, so validate them
+# against your schema before interpolating. Extracted text is untrusted input.
+ENTITY_TYPES = {"Person", "Organization", "Concept", "Event", "Location"}
+REL_TYPES = {"WORKS_FOR", "USES", "PART_OF", "RELATED_TO"}
+
+class KnowledgeGraph:
+    def __init__(self, uri: str, user: str, password: str):
         self.driver = GraphDatabase.driver(uri, auth=(user, password))
 
-    def add_entity(self, entity: dict):
+    def add_entity(self, name: str, entity_type: str, properties: dict | None = None):
+        if entity_type not in ENTITY_TYPES:
+            entity_type = "Concept"
         with self.driver.session() as session:
-            session.run("""
-                MERGE (e:Entity {name: $name})
-                SET e.type = $type, e.description = $description
-                """,
-                name=entity["name"],
-                type=entity["type"],
-                description=entity["description"]
+            session.run(
+                f"MERGE (e:Entity:{entity_type} {{name: $name}}) SET e += $properties",
+                name=normalize(name),
+                properties=properties or {},
             )
 
-    def add_relationship(self, rel: dict):
+    def add_relationship(self, source: str, target: str, rel_type: str, description: str = ""):
+        if rel_type not in REL_TYPES:
+            rel_type = "RELATED_TO"
         with self.driver.session() as session:
-            session.run("""
-                MATCH (a:Entity {name: $source})
-                MATCH (b:Entity {name: $target})
-                MERGE (a)-[r:RELATES {type: $type}]->(b)
+            session.run(
+                f"""
+                MATCH (a:Entity {{name: $source}})
+                MATCH (b:Entity {{name: $target}})
+                MERGE (a)-[r:{rel_type}]->(b)
                 SET r.description = $description
                 """,
-                source=rel["source"],
-                target=rel["target"],
-                type=rel["type"],
-                description=rel["description"]
+                source=normalize(source),
+                target=normalize(target),
+                description=description,
             )
-
-    def get_neighbors(self, entity: str, hops: int = 2) -> list:
-        with self.driver.session() as session:
-            result = session.run("""
-                MATCH path = (e:Entity {name: $name})-[*1..$hops]-(related)
-                RETURN path
-                """,
-                name=entity, hops=hops
-            )
-            return [record["path"] for record in result]
 ```
 
-## GraphRAG Retrieval Strategies
+Use the same model and prompt for every document so entity types stay consistent, and keep the schema (`ENTITY_TYPES`, `REL_TYPES`) under version control: it will change as the corpus grows.
 
-### 1. Entity-Centric Retrieval
-
-```python
-def entity_centric_retrieve(query: str, graph: GraphStore, vectorstore) -> list:
-    """Extract entities from query, expand via graph, retrieve chunks."""
-
-    # Extract entities from query
-    entities = extract_entities(query)
-
-    # Get graph neighbors
-    expanded_entities = set(entities)
-    for entity in entities:
-        neighbors = graph.get_neighbors(entity, hops=2)
-        expanded_entities.update(neighbors)
-
-    # Retrieve chunks mentioning these entities
-    chunks = []
-    for entity in expanded_entities:
-        results = vectorstore.similarity_search(
-            entity,
-            k=3,
-            filter={"entities": {"$contains": entity}}
-        )
-        chunks.extend(results)
-
-    return deduplicate(chunks)
-```
-
-### 2. Path-Based Retrieval
+## Pattern 2: Graph-Enhanced Retrieval
 
 ```python
-def path_retrieve(query: str, entity_a: str, entity_b: str, graph: GraphStore) -> str:
-    """Find and explain paths between entities."""
+from llama_index.core import PropertyGraphIndex
+from llama_index.graph_stores.neo4j import Neo4jPropertyGraphStore
 
-    with graph.driver.session() as session:
-        result = session.run("""
-            MATCH path = shortestPath(
-                (a:Entity {name: $entity_a})-[*..5]-(b:Entity {name: $entity_b})
-            )
-            RETURN path, length(path) as hops
-            ORDER BY hops
-            LIMIT 5
-            """,
-            entity_a=entity_a, entity_b=entity_b
-        )
+def create_property_graph_index(documents):
+    """Create a property graph index with LlamaIndex."""
 
-        paths = []
-        for record in result:
-            path = record["path"]
-            path_str = " -> ".join([node["name"] for node in path.nodes])
-            paths.append(path_str)
-
-    return paths
-```
-
-### 3. Community-Based Retrieval (Microsoft GraphRAG)
-
-```python
-from graspologic.partition import hierarchical_leiden
-
-def build_communities(graph: GraphStore) -> dict:
-    """Detect communities for hierarchical summarization."""
-
-    # Export graph to networkx
-    nx_graph = graph.to_networkx()
-
-    # Detect communities at multiple levels
-    communities = hierarchical_leiden(nx_graph, max_cluster_size=10)
-
-    # Summarize each community
-    community_summaries = {}
-    for community_id, members in communities.items():
-        member_descriptions = [graph.get_entity(m)["description"] for m in members]
-        summary = summarize_community(member_descriptions)
-        community_summaries[community_id] = summary
-
-    return community_summaries
-
-def community_retrieve(query: str, community_summaries: dict) -> list:
-    """Search community summaries first, then drill down."""
-
-    # Find relevant communities
-    relevant = vectorstore.similarity_search(
-        query,
-        k=3,
-        filter={"type": "community_summary"}
+    # Connect to Neo4j
+    graph_store = Neo4jPropertyGraphStore(
+        username="neo4j",
+        password="password",
+        url="bolt://localhost:7687",
     )
 
-    # Get entities from those communities
-    entities = []
-    for community in relevant:
-        entities.extend(community.metadata["members"])
+    # Build index - automatically extracts entities/relationships
+    index = PropertyGraphIndex.from_documents(
+        documents,
+        property_graph_store=graph_store,
+        show_progress=True,
+    )
 
-    # Retrieve detailed chunks
-    return retrieve_by_entities(entities)
+    return index
+
+
+def query_with_graph(index, query: str):
+    """Query using both vector and graph retrieval."""
+
+    # Create retriever that uses both paths
+    retriever = index.as_retriever(
+        include_text=True,  # Include original text chunks
+        similarity_top_k=5,
+    )
+
+    # Get results
+    nodes = retriever.retrieve(query)
+    return nodes
 ```
 
-## LangChain + Neo4j Integration
+## Pattern 3: Text-to-Cypher for Direct Graph Queries
 
 ```python
 from langchain_neo4j import GraphCypherQAChain, Neo4jGraph  # pip install langchain-neo4j
 
-# Connect to Neo4j
-graph = Neo4jGraph(
-    url="bolt://localhost:7687",
-    username="neo4j",
-    password="password"
-)
+def create_text_to_cypher_chain():
+    """Create a chain that converts natural language to Cypher queries."""
 
-# Natural language to Cypher
-chain = GraphCypherQAChain.from_llm(
-    llm=ChatOpenAI(model=CHAT_MODEL),
-    graph=graph,
-    verbose=True,
-    return_intermediate_steps=True,
-    allow_dangerous_requests=True,  # required opt-in: use a read-only DB user
-)
+    # Connect to Neo4j
+    graph = Neo4jGraph(
+        url="bolt://localhost:7687",
+        username="neo4j",
+        password="password"
+    )
 
-# Query in natural language
+    # Print schema for debugging
+    print(graph.schema)
+
+    # Create chain
+    chain = GraphCypherQAChain.from_llm(
+        llm=ChatOpenAI(model=CHAT_MODEL, temperature=0),
+        graph=graph,
+        verbose=True,
+        validate_cypher=True,  # Validate before executing
+        return_intermediate_steps=True,
+        allow_dangerous_requests=True,  # required opt-in: use a read-only DB user
+    )
+
+    return chain
+
+
+# Usage
+chain = create_text_to_cypher_chain()
 result = chain.invoke({
-    "query": "Who are the engineers working on Project Atlas?"
+    "query": "What companies has John Smith worked for?"
 })
-# Automatically generates: MATCH (p:Person)-[:WORKS_ON]->(proj:Project {name: 'Atlas'}) RETURN p
+# Generated Cypher: MATCH (p:Person {name: 'John Smith'})-[:WORKED_AT]->(c:Company) RETURN c.name
 ```
 
-## Hybrid Graph + Vector Pipeline
+## Pattern 4: Hybrid Vector + Graph Retrieval
 
 ```python
-class GraphRAG:
-    def __init__(self, graph: GraphStore, vectorstore, llm):
-        self.graph = graph
-        self.vectorstore = vectorstore
-        self.llm = llm
+class HybridGraphRAG:
+    """Combine vector similarity with graph traversal."""
 
-    def retrieve(self, query: str) -> list:
-        # 1. Vector search for initial chunks
-        vector_results = self.vectorstore.similarity_search(query, k=10)
+    def __init__(self, vector_store, graph_store):
+        self.vector_store = vector_store
+        self.graph_store = graph_store
 
-        # 2. Extract entities from results
-        entities = set()
-        for doc in vector_results:
-            entities.update(doc.metadata.get("entities", []))
+    def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
+        # 1. Vector search for relevant chunks
+        vector_results = self.vector_store.similarity_search(query, k=top_k)
 
-        # 3. Expand via graph
+        # 2. Extract entities from query
+        query_entities = self._extract_entities(query)
+
+        # 3. Graph traversal from those entities
         graph_context = []
-        for entity in list(entities)[:5]:  # Limit expansion
-            neighbors = self.graph.get_neighbors(entity, hops=1)
-            for neighbor in neighbors:
-                graph_context.append(f"{entity} -> {neighbor['relationship']} -> {neighbor['name']}")
+        for entity in query_entities:
+            # Get 1-hop neighbors. Pass the entity as a parameter, never via f-string.
+            neighbors = self.graph_store.query(
+                """
+                MATCH (e:Entity {name: $name})-[r]-(n)
+                RETURN e.name, type(r), n.name, n.description
+                LIMIT 10
+                """,
+                params={"name": normalize(entity)},
+            )
+            graph_context.extend(neighbors)
 
-        # 4. Combine contexts
-        return {
-            "chunks": vector_results,
-            "graph_context": graph_context
+        # 4. Combine results
+        combined = {
+            "vector_chunks": [r.page_content for r in vector_results],
+            "graph_context": graph_context,
+            "entities": query_entities
         }
 
-    def generate(self, query: str, context: dict) -> str:
-        prompt = f"""Answer based on the context.
+        return combined
 
-        Text chunks:
-        {self._format_chunks(context['chunks'])}
-
-        Entity relationships:
-        {chr(10).join(context['graph_context'])}
-
-        Question: {query}
-        """
-        return self.llm.invoke(prompt).content
+    def _extract_entities(self, text: str) -> list[str]:
+        # Use NER or LLM to extract entities
+        # Simplified version:
+        prompt = f"Extract entity names from: {text}"
+        # ... LLM call
+        return entities
 ```
+
+### Variant: Expand From Entities in Retrieved Chunks
+
+If chunks were tagged with the entities they mention at ingest time, start from the vector results instead of the query. This also works when the query names no entity:
+
+```python
+def expand_from_chunks(vector_results: list, graph_store, max_entities: int = 5) -> list[str]:
+    entities = []
+    for doc in vector_results:
+        for e in doc.metadata.get("entities", []):
+            if e not in entities:
+                entities.append(e)
+    facts = []
+    for entity in entities[:max_entities]:          # cap expansion to control prompt size
+        rows = graph_store.query(
+            "MATCH (e:Entity {name: $name})-[r]->(n) RETURN e.name AS s, type(r) AS rel, n.name AS o LIMIT 10",
+            params={"name": entity},
+        )
+        facts.extend(f"{r['s']} -[{r['rel']}]-> {r['o']}" for r in rows)
+    return facts
+```
+
+Pass these facts to the prompt under a separate "Entity relationships" heading so the model can tell them apart from text chunks.
+
+## Pattern 5: Path-Based Retrieval (Explain Connections)
+
+For "How is X related to Y?", retrieve the path itself. The path is both the context and the explanation:
+
+```python
+def explain_connection(driver, entity_a: str, entity_b: str) -> list[str]:
+    # Variable-length bounds (the 4 in [*..4]) cannot be query parameters in Cypher;
+    # keep them as validated literals.
+    query = """
+    MATCH (a:Entity {name: $a}), (b:Entity {name: $b})
+    MATCH path = shortestPath((a)-[*..4]-(b))
+    RETURN [n IN nodes(path) | n.name] AS names,
+           [r IN relationships(path) | type(r)] AS rels
+    """
+    with driver.session() as session:
+        record = session.run(query, a=normalize(entity_a), b=normalize(entity_b)).single()
+    if record is None:
+        return []  # no path: fall back to vector retrieval
+    names, rels = record["names"], record["rels"]
+    hops = [f"{names[i]} -[{rels[i]}]- {names[i + 1]}" for i in range(len(rels))]
+    return hops
+```
+
+Keep hop limits small (2-4). Unbounded variable-length patterns can traverse much of the graph.
+
+## Pattern 6: Microsoft GraphRAG (Community Summaries)
+
+Microsoft's GraphRAG extracts an entity graph, groups entities into a hierarchy of communities (Leiden clustering), and pre-writes a summary for each community. **Global search** answers corpus-wide questions ("What are the main themes?") from those summaries; **local search** answers entity-specific questions from the entity's neighborhood and source text.
+
+It is driven by a CLI and a `settings.yaml` file rather than a Python API you call inline. As documented at the time of writing:
+
+```bash
+python -m pip install graphrag
+mkdir -p ./ragtest/input && cp ./documents/*.txt ./ragtest/input/
+cd ./ragtest
+graphrag init            # writes settings.yaml and .env; set GRAPHRAG_API_KEY and models there
+graphrag index           # builds the graph, communities, and summaries into ./output
+
+graphrag query "What are the main themes in these documents?"            # global search (default)
+graphrag query "What is Company X's main product?" --method local        # entity-focused
+```
+
+Indexing makes many LLM calls per document, so try it on a sample of the corpus and check the cost before indexing everything. Check the Get Started page for the current commands and options; the CLI has changed between releases.
+
+## When to Use Each Pattern
+
+| Pattern | Use When |
+|---------|----------|
+| Entity Extraction → KG | Building from scratch, custom schema |
+| Property Graph Index | Quick setup, LlamaIndex ecosystem |
+| Text-to-Cypher | Existing graph, complex queries |
+| Hybrid Vector + Graph | Need both semantic + structural |
+| Path-Based Retrieval | "How is X related to Y?", explainable answers |
+| Microsoft GraphRAG | Large corpus, summarization queries |
 
 ## Best Practices
 
-1. **Extract consistently** - use same LLM/prompt for all documents
-2. **Normalize entities** - "AWS", "Amazon Web Services" → same node
-3. **Limit graph depth** - 2-3 hops usually sufficient
-4. **Cache traversals** - graph queries can be expensive
-5. **Combine with vectors** - graph alone misses semantic similarity
-6. **Version your schema** - entity/relationship types will evolve
+1. **Define your schema** - Know what entities and relationships matter, and version it
+2. **Start simple** - Begin with 2-3 entity types, expand as needed
+3. **Extract consistently** - Same model and prompt for every document
+4. **Normalize entities** - Merge aliases ("AWS" / "Amazon Web Services") into one node
+5. **Validate Cypher** - Validate generated queries, run them as a read-only database user, and never build Cypher from untrusted strings
+6. **Limit depth** - 2-3 hops is usually enough; cap expansion fan-out
+7. **Cache graph queries** - Graph traversals can be expensive
+8. **Combine with vector** - Pure graph misses semantic similarity
+9. **Test multi-hop** - Ensure 2-3 hop queries perform acceptably
+
+## Common Pitfalls
+
+- **Over-extraction**: Too many entities = noisy graph
+- **Missing relationships**: Entities without connections are useless
+- **Schema drift**: Inconsistent entity types break queries
+- **Duplicate entities**: Unnormalized aliases split one entity's facts across several nodes
+- **Cypher injection**: Entity names or relationship types from LLM output interpolated into queries
+- **No fallback**: Graph-only fails when entities not found
+
+## Tools & Resources
+
+- **Neo4j**: Production graph database
+- **LlamaIndex PropertyGraphIndex**: Easy Python integration
+- **Microsoft GraphRAG**: Community-based approach
+- **Amazon Neptune**: Managed graph database
+- **LangChain GraphCypherQAChain**: Text-to-Cypher chains
+
+## References
+
+- Microsoft GraphRAG docs: https://microsoft.github.io/graphrag/get_started/
+- From Local to Global: A Graph RAG Approach to Query-Focused Summarization (Edge et al., 2024): https://arxiv.org/abs/2404.16130
+- LlamaIndex PropertyGraphIndex with Neo4j: https://developers.llamaindex.ai/python/examples/property_graph/property_graph_neo4j/
+- LangChain Neo4j (`langchain-neo4j`, `GraphCypherQAChain`): https://python.langchain.com/docs/integrations/graphs/neo4j_cypher/
+- Cypher variable-length patterns: https://neo4j.com/docs/cypher-manual/current/patterns/variable-length-patterns/

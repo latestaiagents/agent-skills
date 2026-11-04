@@ -1,6 +1,6 @@
 {
   "name": "qa-testing",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "QA/Testing plugin: test strategy, test writing, Playwright automation, API and performance testing. 6 skills + 3 commands. MCP servers: BrowserStack, Atlassian, GitHub (each needs your own account).",
   "author": {
     "name": "latestaiagents",

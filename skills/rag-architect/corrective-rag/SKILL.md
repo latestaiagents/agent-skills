@@ -48,8 +48,8 @@ Standard RAG blindly trusts retrieved documents:
         ┌──────────┐   ┌──────────┐   ┌──────────┐
         │ CORRECT  │   │ AMBIGUOUS│   │ INCORRECT│
         │          │   │          │   │          │
-        │ Use docs │   │ Refine + │   │ Web      │
-        │ as-is    │   │ Retrieve │   │ Search   │
+        │ Use docs │   │ Docs +   │   │ Web      │
+        │          │   │ Web      │   │ Search   │
         └──────────┘   └──────────┘   └──────────┘
               │               │               │
               └───────────────┼───────────────┘
@@ -67,100 +67,81 @@ Standard RAG blindly trusts retrieved documents:
 
 ## Pattern 1: Document Grading
 
+> **Model IDs:** `CHAT_MODEL` in these examples is a placeholder. Set it to a current chat model ID from your provider's models page (for example `CHAT_MODEL = os.environ["CHAT_MODEL"]`); model IDs are retired over time.
+
+Use structured output so a grade can never be an unexpected string, and keep the grader's reasoning for logs and calibration.
+
 ```python
+import asyncio
+from typing import Literal
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from enum import Enum
+from pydantic import BaseModel, Field
 
-class RetrievalGrade(Enum):
-    CORRECT = "correct"
-    INCORRECT = "incorrect"
-    AMBIGUOUS = "ambiguous"
+class RelevanceGrade(BaseModel):
+    grade: Literal["correct", "incorrect", "ambiguous"]
+    reasoning: str = Field(description="One-sentence justification")
 
-GRADING_PROMPT = """You are a retrieval evaluator. Grade if a document is relevant to a query.
+GRADING_PROMPT = """You are a retrieval evaluator. Grade whether a document is relevant to a query.
 
 Query: {query}
 
 Document: {document}
 
-Grade the document:
-- CORRECT: Document directly answers or supports answering the query
-- INCORRECT: Document is not relevant to the query at all
-- AMBIGUOUS: Document is partially relevant but may need more context
+- correct: the document directly answers or supports answering the query
+- incorrect: the document is not relevant to the query
+- ambiguous: the document is partially relevant or needs more context"""
 
-Return only one word: CORRECT, INCORRECT, or AMBIGUOUS"""
+grader = ChatPromptTemplate.from_template(GRADING_PROMPT) | ChatOpenAI(
+    model=CHAT_MODEL, temperature=0
+).with_structured_output(RelevanceGrade)
 
-async def grade_document(
-    query: str,
-    document: str,
-    llm: ChatOpenAI
-) -> RetrievalGrade:
-    """Grade a single document's relevance."""
-    prompt = ChatPromptTemplate.from_template(GRADING_PROMPT)
-    chain = prompt | llm
-    result = await chain.ainvoke({"query": query, "document": document})
-    grade = result.content.strip().upper()
-    return RetrievalGrade(grade.lower())
-
-
-async def grade_documents(
-    query: str,
-    documents: list[str],
-    llm: ChatOpenAI
-) -> dict[str, list]:
-    """Grade multiple documents in parallel."""
-    tasks = [grade_document(query, doc, llm) for doc in documents]
-    grades = await asyncio.gather(*tasks)
-
-    categorized = {
-        "correct": [],
-        "incorrect": [],
-        "ambiguous": []
-    }
-
-    for doc, grade in zip(documents, grades):
-        categorized[grade.value].append(doc)
-
+async def grade_documents(query: str, documents: list[str]) -> dict[str, list]:
+    """Grade documents in parallel and bucket them."""
+    grades = await asyncio.gather(
+        *(grader.ainvoke({"query": query, "document": doc}) for doc in documents)
+    )
+    categorized = {"correct": [], "incorrect": [], "ambiguous": []}
+    for doc, g in zip(documents, grades):
+        categorized[g.grade].append(doc)
+        log_grade(query, doc, g)  # keep for audits and grader calibration
     return categorized
 ```
 
 ## Pattern 2: Full CRAG Pipeline
 
+Follows the three actions in the CRAG paper: **correct** refines the retrieved documents, **incorrect** discards them for web search, and **ambiguous** combines both.
+
 ```python
-from langchain_community.tools import TavilySearchResults
+from langchain_tavily import TavilySearch  # pip install langchain-tavily
 
 class CorrectiveRAG:
-    def __init__(self, retriever, llm, web_search_tool=None):
+    def __init__(self, retriever, llm, web_search_tool=None, min_correct: int = 2):
         self.retriever = retriever
         self.llm = llm
-        self.web_search = web_search_tool or TavilySearchResults()
+        self.web_search = web_search_tool or TavilySearch(max_results=5)
+        self.min_correct = min_correct  # tune on labeled queries
 
-    async def query(self, question: str) -> str:
+    async def query(self, question: str) -> dict:
         # Step 1: Initial retrieval
         docs = await self.retriever.ainvoke(question)
         documents = [d.page_content for d in docs]
 
         # Step 2: Grade documents
-        graded = await grade_documents(question, documents, self.llm)
+        graded = await grade_documents(question, documents)
 
         # Step 3: Decide action based on grades
-        if len(graded["correct"]) >= 2:
-            # Sufficient correct docs - proceed
+        if len(graded["correct"]) >= self.min_correct:
             context_docs = graded["correct"]
-            source = "knowledge_base"
-
-        elif len(graded["ambiguous"]) > len(graded["correct"]):
-            # Mostly ambiguous - refine and re-retrieve
-            refined_query = await self._refine_query(question, graded["ambiguous"])
-            new_docs = await self.retriever.ainvoke(refined_query)
-            context_docs = [d.page_content for d in new_docs]
-            source = "refined_retrieval"
-
+            action = "correct"
+        elif graded["correct"] or graded["ambiguous"]:
+            # Partial evidence: keep it and add web results
+            context_docs = graded["correct"] + graded["ambiguous"] + await self._web(question)
+            action = "ambiguous"
         else:
-            # Mostly incorrect - fall back to web search
-            web_results = await self.web_search.ainvoke(question)
-            context_docs = [r["content"] for r in web_results]
-            source = "web_search"
+            # Nothing usable: discard and search the web
+            context_docs = await self._web(question)
+            action = "incorrect"
 
         # Step 4: Refine knowledge (strip irrelevant parts)
         refined_context = await self._refine_knowledge(question, context_docs)
@@ -168,53 +149,58 @@ class CorrectiveRAG:
         # Step 5: Generate answer
         answer = await self._generate(question, refined_context)
 
-        return {
-            "answer": answer,
-            "source": source,
-            "docs_used": len(context_docs)
-        }
+        return {"answer": answer, "action": action, "docs_used": len(context_docs)}
 
-    async def _refine_query(self, query: str, ambiguous_docs: list) -> str:
-        """Refine query based on ambiguous results."""
-        prompt = f"""
-        Original query: {query}
+    async def _web(self, question: str) -> list[str]:
+        """Web fallback. TavilySearch returns a dict with a `results` list."""
+        response = await self.web_search.ainvoke({"query": question})
+        return [f"{r['content']}\n(Source: {r['url']})" for r in response.get("results", [])]
 
-        These documents were partially relevant:
-        {ambiguous_docs[:2]}
+    async def _refine_knowledge(self, query: str, docs: list[str]) -> str:
+        """Extract only the relevant parts of each document."""
+        prompt = """Extract only the facts, numbers, and statements from this document
+that help answer the question. If nothing is relevant, return NO_RELEVANT_INFO.
 
-        Rewrite the query to be more specific and get better results.
-        Return only the refined query.
-        """
-        result = await self.llm.ainvoke(prompt)
-        return result.content
+Question: {query}
 
-    async def _refine_knowledge(self, query: str, docs: list) -> str:
-        """Extract only relevant parts from documents."""
-        prompt = f"""
-        Query: {query}
-
-        Documents:
-        {chr(10).join(docs)}
-
-        Extract only the sentences/paragraphs that directly help answer the query.
-        Remove any irrelevant information.
-        """
-        result = await self.llm.ainvoke(prompt)
-        return result.content
+Document:
+{doc}"""
+        parts = await asyncio.gather(
+            *(self.llm.ainvoke(prompt.format(query=query, doc=d)) for d in docs)
+        )
+        return "\n\n".join(p.content for p in parts if "NO_RELEVANT_INFO" not in p.content)
 
     async def _generate(self, query: str, context: str) -> str:
-        """Generate final answer."""
         prompt = f"""
         Context: {context}
 
         Question: {query}
 
-        Answer based only on the provided context. If the context doesn't
-        contain enough information, say so.
+        Answer based only on the provided context and cite sources. If the context
+        doesn't contain enough information, say so.
         """
         result = await self.llm.ainvoke(prompt)
         return result.content
 ```
+
+Refining each document separately, rather than all at once, keeps one long document from crowding out the others and makes it easy to drop documents with nothing relevant.
+
+### Query Rewriting Instead of Web Search
+
+If you cannot send queries to a web search provider (private data, regulated content, offline deployments), rewrite the query from the ambiguous documents and retrieve again from your own index:
+
+```python
+async def refine_query(llm, query: str, ambiguous_docs: list[str]) -> str:
+    prompt = f"""Original query: {query}
+
+These documents were only partially relevant:
+{ambiguous_docs[:2]}
+
+Rewrite the query to be more specific. Return only the rewritten query."""
+    return (await llm.ainvoke(prompt)).content
+```
+
+Web fallback sends the user's question to a third party; confirm that is allowed before enabling it.
 
 ## Pattern 3: Self-RAG with Reflection Tokens
 
@@ -328,8 +314,8 @@ class SelfRAG:
         result = await self.llm.ainvoke(prompt)
         try:
             return int(result.content.strip())
-        except:
-            return 3
+        except ValueError:
+            return 3  # unparseable: treat as "partially useful" and log it
 ```
 
 ## Pattern 4: LangGraph CRAG Implementation
@@ -354,7 +340,7 @@ def grade_documents_node(state: CRAGState) -> CRAGState:
     """Grade retrieved documents."""
     grades = {"correct": [], "incorrect": [], "ambiguous": []}
     for doc in state["documents"]:
-        grade = grade_single_doc(state["question"], doc.page_content)
+        grade = grader.invoke({"query": state["question"], "document": doc.page_content}).grade
         grades[grade].append(doc)
     return {"grades": grades}
 
@@ -365,9 +351,9 @@ def decide_action(state: CRAGState) -> Literal["generate", "web_search"]:
     return "web_search"
 
 def web_search(state: CRAGState) -> CRAGState:
-    """Fallback to web search."""
-    results = tavily.invoke(state["question"])
-    return {"web_results": results}
+    """Fallback to web search (langchain_tavily.TavilySearch)."""
+    response = tavily.invoke({"query": state["question"]})
+    return {"web_results": response.get("results", [])}
 
 def generate(state: CRAGState) -> CRAGState:
     """Generate answer from context."""
@@ -395,22 +381,45 @@ workflow.add_edge("generate", END)
 app = workflow.compile()
 ```
 
-## Evaluation Thresholds
+## Evaluating CRAG
 
-| Metric | Good | Needs Work |
-|--------|------|------------|
-| Correct docs ratio | >60% | <40% |
-| Web fallback rate | <20% | >50% |
-| Answer support rate | >80% | <60% |
-| Usefulness score | >4.0 | <3.0 |
+Track how often each action fires and whether answers stay grounded. Set targets from a baseline on your own labeled queries; there are no universal thresholds.
+
+| Metric | What It Tells You |
+|--------|-------------------|
+| Share of queries graded `correct` | Health of the knowledge base and retriever |
+| Web fallback rate | Coverage gaps; a rising rate means missing or stale documents |
+| Answer support rate | Grounding: share of answers whose claims are supported by the context |
+| Grader agreement with human labels | Whether the grader itself can be trusted |
+
+```python
+def evaluate_crag(test_cases: list[dict], crag: CorrectiveRAG) -> dict:
+    """test_cases: [{"question": ..., "expected_answer": ...}]"""
+    actions = {"correct": 0, "ambiguous": 0, "incorrect": 0}
+    grounded = 0
+    for case in test_cases:
+        result = asyncio.run(crag.query(case["question"]))
+        actions[result["action"]] += 1
+        grounded += check_grounding(result["answer"], case)  # 1 if supported, else 0
+    n = len(test_cases)
+    return {
+        **{f"{a}_rate": c / n for a, c in actions.items()},
+        "fallback_rate": (actions["ambiguous"] + actions["incorrect"]) / n,
+        "support_rate": grounded / n,
+    }
+```
+
+`check_grounding` can be an LLM judge or a faithfulness metric; see `rag-evaluation`.
 
 ## Best Practices
 
 1. **Grade in parallel** - Don't block on sequential grading
 2. **Cache grades** - Same doc + query = same grade
-3. **Tune thresholds** - Start strict, loosen if too many fallbacks
-4. **Log everything** - Track which documents fail and why
-5. **A/B test** - Compare CRAG vs standard RAG quality
+3. **Calibrate the grader** - Compare its grades with human labels before trusting it; the grader can be wrong too
+4. **Tune thresholds** - Start strict, loosen if too many fallbacks
+5. **Log everything** - Track which documents fail, the grader's reasoning, and when fallback triggers
+6. **Rate-limit and cache web search** - Prevent cost overruns; identical queries shouldn't search twice
+7. **A/B test** - Compare CRAG vs standard RAG quality
 
 ## When to Use
 
@@ -418,3 +427,10 @@ app = workflow.compile()
 - **Low-quality knowledge bases** - Outdated or noisy docs
 - **User-facing products** - Where hallucinations damage trust
 - **Compliance requirements** - Need audit trail of sources
+
+## References
+
+- Corrective Retrieval Augmented Generation (Yan et al., 2024): https://arxiv.org/abs/2401.15884
+- Self-RAG (Asai et al., 2023): https://arxiv.org/abs/2310.11511
+- Tavily integration for LangChain (`langchain-tavily`): https://docs.langchain.com/oss/python/integrations/tools/tavily_search
+- LangGraph: https://docs.langchain.com/oss/python/langgraph/overview
